@@ -10,8 +10,6 @@ struct MenuBarPopover: View {
     @EnvironmentObject var appState: AppState
     @Environment(\.openWindow) private var openWindow
     @Environment(\.colorScheme) var colorScheme
-    @State private var uploadShowSession = false
-    @State private var downloadShowSession = false
     enum ProcessSortMode: String, CaseIterable {
         case cpuPerCore = "By CPU"
         case cpuTotal = "By CPU Total"
@@ -30,12 +28,17 @@ struct MenuBarPopover: View {
     @State private var processSortMode: ProcessSortMode = .cpuPerCore
 
     private var theme: ThemeColors { colorScheme == .dark ? .dark : .light }
+    private static let bentoCardHeight: CGFloat = 96
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             headerSection
-            trafficSection
-            systemSection
+            speedGridSection
+            if settings.menuShowDailyTraffic {
+                trafficStripSection
+            }
+            metricsGridSection
+            secondaryGridSection
             if settings.menuShowTopProcesses {
                 topProcessesSection
             }
@@ -127,50 +130,89 @@ struct MenuBarPopover: View {
         .accessibilityLabel(popoverManager.isPinned ? L10n.tr("Unpin") : L10n.tr("Pin"))
     }
 
-    // MARK: - Traffic Badges (separate row, aligned with speed columns)
+    // MARK: - Bento Card Helpers
 
-    private var trafficBadgesRow: some View {
-        HStack(spacing: Spacing.md) {
-            trafficCard(
-                color: .downloadColor,
-                label: L10n.tr("Download Total"),
-                showSession: $downloadShowSession,
-                sessionValue: engine.totalSessionDown,
-                todayValue: engine.todayDown
-            )
-            trafficCard(
-                color: .uploadColor,
-                label: L10n.tr("Upload Total"),
-                showSession: $uploadShowSession,
-                sessionValue: engine.totalSessionUp,
-                todayValue: engine.todayUp
-            )
-        }
-        .padding(.horizontal, Spacing.md).padding(.vertical, Spacing.xs)
-    }
-
-    private func trafficCard(color: Color, label: String, showSession: Binding<Bool>, sessionValue: UInt64, todayValue: UInt64) -> some View {
-        VStack(spacing: 4) {
-            // Line 1: toggle + label
-            HStack(spacing: 6) {
-                periodToggle(showSession: showSession, color: color)
-                Text(label)
-                    .font(.system(size: 11))
+    private func bentoCardHeader(icon: String, label: String, color: Color? = nil, trailing: String? = nil) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon)
+                .font(AppFont.cardHeader)
+                .foregroundColor(color ?? theme.textMuted)
+            Text(label)
+                .font(AppFont.cardHeader)
+                .foregroundColor(theme.textMuted)
+                .textCase(.uppercase)
+                .tracking(AppFont.cardHeaderTracking)
+            Spacer(minLength: 4)
+            if let trailing = trailing {
+                Text(trailing)
+                    .font(AppFont.cardTrailing)
                     .foregroundColor(theme.textMuted)
             }
-            // Line 2: value
-            Text(formatBytes(showSession.wrappedValue ? sessionValue : todayValue, dataUnit: settings.dataUnit))
-                .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                .foregroundColor(color)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
-        .background(color.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(color.opacity(0.15), lineWidth: 0.5)
-        )
+    }
+
+    private func tempText(_ t: Double?) -> String {
+        guard let t = t, t > 0 else { return "--°C" }
+        return "\(String(format: "%.0f", t))°C"
+    }
+
+    private func speedParts(_ bps: Double) -> (value: String, unit: String) {
+        switch settings.displayUnit {
+        case .kb:
+            return (String(format: "%.1f", bps / 1024), "KB/s")
+        case .mb:
+            return (String(format: "%.2f", bps / 1024 / 1024), "MB/s")
+        case .auto:
+            if bps < 0 { return ("0.0", "KB/s") }
+            let kbps = bps / 1024
+            if kbps < 1024 { return (String(format: "%.1f", kbps), "KB/s") }
+            return (String(format: "%.1f", kbps / 1024), "MB/s")
+        }
+    }
+
+    private func openTrafficStatistics() {
+        openWindow(id: "trafficStats")
+        NSApp.activate()
+    }
+
+    // MARK: - Speed Grid (2-col hero cards)
+
+    private var speedGridSection: some View {
+        HStack(spacing: 10) {
+            speedCard(isDownload: true)
+            speedCard(isDownload: false)
+        }
+        .padding(.horizontal, Spacing.md)
+    }
+
+    private func speedCard(isDownload: Bool) -> some View {
+        let color = isDownload ? Color.downloadColor : Color.uploadColor
+        let icon = isDownload ? "arrow.down" : "arrow.up"
+        let speed = isDownload ? engine.currentDownSpeed : engine.currentUpSpeed
+        let history = isDownload ? engine.downHistory : engine.upHistory
+        let times = isDownload ? engine.downHistoryTimes : engine.upHistoryTimes
+        let parts = speedParts(speed)
+        let label = isDownload ? L10n.tr("Download") : L10n.tr("Upload")
+        return BentoCard(minHeight: Self.bentoCardHeight) {
+            VStack(alignment: .leading, spacing: 6) {
+                bentoCardHeader(icon: icon, label: label, color: color, trailing: L10n.tr("This Session"))
+                HStack(alignment: .lastTextBaseline, spacing: 3) {
+                    Text(parts.value)
+                        .font(AppFont.metricValue)
+                        .foregroundColor(color)
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
+                    Text(parts.unit)
+                        .font(AppFont.metricUnit)
+                        .foregroundColor(theme.textMuted)
+                }
+                MiniSparkLine(data: history, times: times, color: color, showAxis: false, showPeak: false,
+                              fixedMax: speedChartMax(peak: history.max() ?? 0),
+                              formatValue: { v in formatSpeed(v, unit: settings.displayUnit) })
+                    .frame(height: 20)
+                    .accessibilityLabel(label)
+            }
+        }
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { openTrafficStatistics() }
         .contextMenu {
@@ -183,164 +225,111 @@ struct MenuBarPopover: View {
         .help(L10n.tr("View Traffic Details"))
     }
 
-    private func openTrafficStatistics() {
-        openWindow(id: "trafficStats")
-        NSApp.activate()
-    }
+    // MARK: - Traffic Totals Strip
 
-    private func periodToggle(showSession: Binding<Bool>, color: Color = .accentPurple) -> some View {
-        HStack(spacing: 0) {
-            Button(L10n.tr("This Session")) { showSession.wrappedValue = true }
-                .font(.system(size: 10, weight: .medium))
-                .padding(.horizontal, 6).padding(.vertical, 2)
-                .background(showSession.wrappedValue ? color.opacity(0.15) : Color.clear)
-                .foregroundColor(showSession.wrappedValue ? color : theme.textMuted.opacity(0.7))
-                .clipShape(RoundedRectangle(cornerRadius: 4))
-                .accessibilityLabel(L10n.tr("This Session"))
-                .accessibilityAddTraits(showSession.wrappedValue ? .isSelected : [])
-            Button(L10n.tr("Today")) { showSession.wrappedValue = false }
-                .font(.system(size: 10, weight: .medium))
-                .padding(.horizontal, 6).padding(.vertical, 2)
-                .background(!showSession.wrappedValue ? color.opacity(0.15) : Color.clear)
-                .foregroundColor(!showSession.wrappedValue ? color : theme.textMuted.opacity(0.7))
-                .clipShape(RoundedRectangle(cornerRadius: 4))
-                .accessibilityLabel(L10n.tr("Today"))
-                .accessibilityAddTraits(!showSession.wrappedValue ? .isSelected : [])
-        }
-        .buttonStyle(.plain)
-    }
-
-    // MARK: - Speeds
-
-    private var speedsSection: some View {
-        HStack(spacing: Spacing.md) {
-            speedItem(icon: "arrow.down.circle.fill", speed: engine.currentDownSpeed, color: .downloadColor)
-            speedItem(icon: "arrow.up.circle.fill", speed: engine.currentUpSpeed, color: .uploadColor)
-        }
-    }
-
-    private func speedItem(icon: String, speed: Double, color: Color) -> some View {
-        HStack(spacing: Spacing.sm) {
-            Image(systemName: icon).font(.system(size: 26)).foregroundColor(color)
-            Text(formatSpeed(speed, unit: settings.displayUnit))
-                .font(.system(size: 18, weight: .semibold, design: .monospaced))
-                .foregroundColor(color)
-            Spacer()
-        }
-        .accessibilityLabel("\(icon.contains("up") ? L10n.tr("Upload Speed") : L10n.tr("Download Speed")) \(formatSpeed(speed, unit: settings.displayUnit))")
-    }
-
-    // MARK: - Traffic Section (header + speeds + badges + charts)
-
-    private var trafficSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "chart.xyaxis.line").font(.system(size: 11)).foregroundColor(theme.textMuted)
-                Text(L10n.tr("Real-time Traffic")).font(.system(size: 11)).foregroundColor(theme.textMuted)
-                Spacer()
+    private var trafficStripSection: some View {
+        BentoCard {
+            HStack(spacing: 14) {
+                trafficStripGroup(label: L10n.tr("Today"), down: engine.todayDown, up: engine.todayUp)
+                Spacer(minLength: 4)
+                trafficStripGroup(label: L10n.tr("This Session"), down: engine.totalSessionDown, up: engine.totalSessionUp)
             }
-            .padding(.horizontal, Spacing.md).padding(.top, Spacing.sm).padding(.bottom, 4)
+        }
+        .padding(.horizontal, Spacing.md)
+    }
 
-            speedsSection
-                .padding(.horizontal, Spacing.md)
-
-            if settings.menuShowDailyTraffic {
-                trafficBadgesRow
-            }
-
-            VStack(spacing: 16) {
-                speedChartRow(label: L10n.tr("Download Speed"), data: engine.downHistory, times: engine.downHistoryTimes, color: .downloadColor)
-                speedChartRow(label: L10n.tr("Upload Speed"), data: engine.upHistory, times: engine.upHistoryTimes, color: .uploadColor)
-            }
-            .padding(.horizontal, Spacing.md).padding(.vertical, Spacing.sm)
+    private func trafficStripGroup(label: String, down: UInt64, up: UInt64) -> some View {
+        HStack(spacing: 8) {
+            Text(label).font(.system(size: 10)).foregroundColor(theme.textMuted)
+            Text("↓ \(formatBytes(down, dataUnit: settings.dataUnit))")
+                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                .foregroundColor(.downloadColor)
+            Text("↑ \(formatBytes(up, dataUnit: settings.dataUnit))")
+                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                .foregroundColor(.uploadColor)
         }
     }
 
-    private func speedChartRow(label: String, data: [Double], times: [Date], color: Color) -> some View {
-        let chartMax = speedChartMax(peak: data.max() ?? 0)
-        return VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(.system(size: 11, weight: .semibold)).foregroundColor(color)
-            MiniSparkLine(data: data, times: times, color: color, showAxis: false, showPeak: true, fixedMax: chartMax, formatValue: { v in formatSpeed(v, unit: settings.displayUnit) })
-                .frame(height: 60)
+    // MARK: - Metric Grids (CPU/MEM + GPU/Temp)
+
+    private var metricsGridSection: some View {
+        HStack(spacing: 10) {
+            metricCard(label: "CPU", icon: "cpu",
+                       value: String(format: "%.1f", system.cpuUsage), color: .cpuColor,
+                       data: system.cpuHistory, times: system.cpuHistoryTimes, temp: system.thermal.cpuTemperature)
+            metricCard(label: "MEM", icon: "memorychip",
+                       value: String(format: "%.1f", system.memoryUsage), color: .memoryColor,
+                       data: system.memoryHistory, times: system.memoryHistoryTimes, temp: system.thermal.memoryTemperature)
         }
-        .accessibilityLabel(label)
+        .padding(.horizontal, Spacing.md)
     }
 
-    // MARK: - System Section (header + cards + charts)
-
-    private var systemSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "gauge.with.needle").font(.system(size: 11)).foregroundColor(theme.textMuted)
-                Text(L10n.tr("System Resources")).font(.system(size: 11)).foregroundColor(theme.textMuted)
-                Spacer()
-            }
-            .padding(.horizontal, Spacing.md).padding(.top, Spacing.sm).padding(.bottom, 4)
-
-            groupedStatsSection
-                .padding(.horizontal, Spacing.md)
-
-            VStack(spacing: 16) {
-                systemRow(label: "CPU", usage: String(format: "%.1f%%", system.cpuUsage),
-                          color: .cpuColor, data: system.cpuHistory, times: system.cpuHistoryTimes, temp: system.thermal.cpuTemperature)
-                systemRow(label: "GPU", usage: String(format: "%.1f%%", system.gpuUsage),
-                          color: .gpuColor, data: system.gpuHistory, times: system.gpuHistoryTimes, temp: system.thermal.gpuTemperature)
-                systemRow(label: "MEM", usage: String(format: "%.1f%%", system.memoryUsage),
-                          color: .memoryColor, data: system.memoryHistory, times: system.memoryHistoryTimes, temp: system.thermal.memoryTemperature)
-            }
-            .padding(.horizontal, Spacing.md).padding(.vertical, Spacing.sm)
+    private var secondaryGridSection: some View {
+        HStack(spacing: 10) {
+            metricCard(label: "GPU", icon: "display",
+                       value: system.gpuAvailable ? String(format: "%.1f", system.gpuUsage) : "--",
+                       color: .gpuColor,
+                       data: system.gpuHistory, times: system.gpuHistoryTimes, temp: system.thermal.gpuTemperature,
+                       hasData: system.gpuAvailable)
+            temperatureCard
         }
+        .padding(.horizontal, Spacing.md)
     }
 
-    private var groupedStatsSection: some View {
-        HStack(spacing: Spacing.sm) {
-            statCard(icon: "cpu", label: "CPU", value: String(format: "%.1f%%", system.cpuUsage), color: .cpuColor)
-            statCard(icon: "display", label: "GPU", value: String(format: "%.1f%%", system.gpuUsage), color: .gpuColor)
-            statCard(icon: "memorychip", label: "MEM", value: String(format: "%.1f%%", system.memoryUsage), color: .memoryColor)
-        }
-        .padding(.vertical, 4)
-    }
-
-    private func statCard(icon: String, label: String, value: String, color: Color) -> some View {
-        VStack(spacing: 4) {
-            // Line 1: icon + label
-            HStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.system(size: 12))
-                    .foregroundColor(color)
-                Text(label)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(theme.textSecondary)
-            }
-            // Line 2: value
-            Text(value)
-                .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                .foregroundColor(color)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
-        .background(color.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(color.opacity(0.15), lineWidth: 0.5)
-        )
-    }
-
-    private func systemRow(label: String, usage: String, color: Color, data: [Double], times: [Date], temp: Double?) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                tempThermometer(value: temp, color: color)
-                Spacer()
-                HStack(spacing: 4) {
-                    Text(label).font(.system(size: 11, weight: .semibold)).foregroundColor(color)
-                    Text(usage).font(.system(size: 11, design: .monospaced)).foregroundColor(color)
+    private func metricCard(label: String, icon: String, value: String, color: Color,
+                            data: [Double], times: [Date], temp: Double?, hasData: Bool = true) -> some View {
+        BentoCard(minHeight: Self.bentoCardHeight) {
+            VStack(alignment: .leading, spacing: 6) {
+                bentoCardHeader(icon: icon, label: label, color: color, trailing: tempText(temp))
+                HStack(alignment: .lastTextBaseline, spacing: 3) {
+                    Text(value)
+                        .font(AppFont.metricValue)
+                        .foregroundColor(color)
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
+                    Text("%").font(AppFont.metricUnit).foregroundColor(theme.textMuted)
+                }
+                if hasData && data.count >= 2 {
+                    MiniSparkLine(data: data, times: times, color: color, showAxis: false, showPeak: false, fixedMax: 100)
+                        .frame(height: 20)
+                } else {
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(theme.textMuted.opacity(0.08))
+                        .frame(height: 20)
                 }
             }
-            MiniSparkLine(data: data, times: times, color: color, showAxis: false, showPeak: true, fixedMax: 100)
-                .frame(maxWidth: .infinity)
-                .frame(height: 60)
         }
+    }
+
+    private var temperatureCard: some View {
+        let cpu = system.thermal.cpuTemperature
+        let main = cpu.map { String(format: "%.0f", $0) } ?? "--"
+        return BentoCard(minHeight: Self.bentoCardHeight) {
+            VStack(alignment: .leading, spacing: 6) {
+                bentoCardHeader(icon: "thermometer", label: L10n.tr("Temperature"), color: nil)
+                HStack(alignment: .lastTextBaseline, spacing: 3) {
+                    Text(main)
+                        .font(AppFont.metricValue)
+                        .foregroundColor(cpu != nil ? .temperatureColor : theme.textMuted)
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
+                    Text("°C").font(AppFont.metricUnit).foregroundColor(theme.textMuted)
+                }
+                HStack(spacing: 14) {
+                    tempMini("GPU", system.thermal.gpuTemperature, .gpuColor)
+                    tempMini("MEM", system.thermal.memoryTemperature, .memoryColor)
+                }
+            }
+        }
+    }
+
+    private func tempMini(_ label: String, _ t: Double?, _ color: Color) -> some View {
+        HStack(spacing: 3) {
+            Text(label).foregroundColor(theme.textMuted)
+            Text(t.map { String(format: "%.0f°", $0) } ?? "--°")
+                .foregroundColor(color)
+        }
+        .font(AppFont.metricUnit)
     }
 
     // MARK: - Top Processes
@@ -356,43 +345,39 @@ struct MenuBarPopover: View {
     }
 
     private var topProcessesSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Divider().opacity(0.2).padding(.horizontal, Spacing.md)
+        BentoCard {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "app.badge").font(.system(size: 11))
+                        Text(L10n.tr("Top Processes")).font(.system(size: 11))
+                    }
+                    .foregroundColor(theme.textMuted)
 
-            HStack(spacing: 8) {
-                HStack(spacing: 4) {
-                    Image(systemName: "app.badge").font(.system(size: 11))
-                    Text(L10n.tr("Top Processes")).font(.system(size: 11))
+                    activityMonitorButton
+
+                    Spacer()
+                    processSortToggle
                 }
-                .foregroundColor(theme.textMuted)
-                .padding(.horizontal, 6).padding(.vertical, 2)
-                .background(theme.textMuted.opacity(0.08))
-                .clipShape(RoundedRectangle(cornerRadius: 4))
-
-                activityMonitorButton
-
-                Spacer()
-                processSortToggle
-            }
-            .padding(.horizontal, Spacing.md).padding(.vertical, Spacing.sm)
-            .contentShape(Rectangle())
-            .onTapGesture(count: 2) {
-                openWindow(id: "settings")
-                NSApp.activate()
-            }
-
-            let processes = sortedProcesses
-            VStack(spacing: 2) {
-                ForEach(Array(processes.enumerated()), id: \.element.pid) { _, snap in
-                    processRow(snap)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) {
+                    openWindow(id: "settings")
+                    NSApp.activate()
                 }
-                if let selfSnap = system.processMonitor.selfInfo {
-                    Divider().opacity(0.15).padding(.vertical, 2)
-                    selfProcessRow(selfSnap)
+
+                let processes = sortedProcesses
+                VStack(spacing: 2) {
+                    ForEach(Array(processes.enumerated()), id: \.element.pid) { _, snap in
+                        processRow(snap)
+                    }
+                    if let selfSnap = system.processMonitor.selfInfo {
+                        Divider().opacity(0.15).padding(.vertical, 2)
+                        selfProcessRow(selfSnap)
+                    }
                 }
             }
-            .padding(.horizontal, Spacing.md).padding(.bottom, Spacing.sm)
         }
+        .padding(.horizontal, Spacing.md)
     }
 
     private var activityMonitorButton: some View {
@@ -589,6 +574,7 @@ struct MenuBarPopover: View {
             }
             Spacer(minLength: 0)
         }
+        .padding(.horizontal, Spacing.md)
     }
 
     private func bottomActionRow(icon: String, text: String, destructive: Bool = false, action: @escaping () -> Void) -> some View {
@@ -607,19 +593,5 @@ struct MenuBarPopover: View {
         }
         .buttonStyle(.glass(.ghost))
         .accessibilityLabel(text)
-    }
-
-    @ViewBuilder
-    private func tempThermometer(value: Double?, color: Color) -> some View {
-        HStack(spacing: 2) {
-            Image(systemName: "thermometer").font(.system(size: 9)).foregroundColor(theme.textMuted)
-            if let t = value, t > 0 {
-                Text("\(String(format: "%.0f", t))°C")
-                    .font(.system(size: 10, design: .monospaced))
-                    .foregroundColor(t < 60 ? .memoryColor : t < 80 ? color : .temperatureColor)
-            } else {
-                Text("--°C").font(.system(size: 10, design: .monospaced)).foregroundColor(theme.textMuted)
-            }
-        }
     }
 }

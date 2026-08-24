@@ -8,20 +8,20 @@ APP_NAME="NetMonitor"
 BUILD_TYPE="debug"
 INSTALL=false
 RUN=true
-ARCH=""
+UNIVERSAL=false
 for arg in "$@"; do
     case $arg in
         --release|-r) BUILD_TYPE="release" ;;
         --install) INSTALL=true ;;
         --no-run) RUN=false ;;
-        --arch) ARCH="universal" ;;
+        --arch) UNIVERSAL=true ;;
         --help|-h)
             echo "Usage: $0 [--release|-r] [--install] [--no-run] [--arch]"
-            echo "  Default: debug build, no install, auto-run, native arch"
+            echo "  Default: debug build, no install, auto-run, native arch (debug phase)"
             echo "  --release, -r: release build"
             echo "  --install: copy to /Applications"
             echo "  --no-run: do not kill/launch the app"
-            echo "  --arch: build universal binary (arm64 + x86_64)"
+            echo "  --arch: ALSO build universal binary (arm64 + x86_64); only after debugging is final"
             exit 0
             ;;
     esac
@@ -37,11 +37,13 @@ else
     swift build
 fi
 
-# Universal build via swift build (supports both archs in one command since Swift 5.9)
-echo "🏗️  Building universal binary (arm64 + x86_64)..."
-swift build -c release --arch arm64 --arch x86_64
-cp ".build/apple/Products/Release/$APP_NAME" "$BUILD_DIR/$APP_NAME"
-echo "✅ Universal binary copied to $BUILD_DIR"
+# Universal (dual-arch) build — only when --arch is passed (final release packaging)
+if [ "$UNIVERSAL" = true ]; then
+    echo "🏗️  Building universal binary (arm64 + x86_64)..."
+    swift build -c release --arch arm64 --arch x86_64
+    cp ".build/apple/Products/Release/$APP_NAME" "$BUILD_DIR/$APP_NAME"
+    echo "✅ Universal binary copied to $BUILD_DIR"
+fi
 
 APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
 

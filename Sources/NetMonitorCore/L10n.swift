@@ -103,6 +103,7 @@ public enum L10n {
         "Show Dock Icon": "显示程序坞图标",
         "Dock": "程序坞",
         "Floating Window": "浮动监控窗口",
+        "Floating Window Short": "浮动监控",
         "Enable Floating Window": "启用浮动窗口",
         "Show Speed": "上传/下载速度",
         "Show Traffic": "上传/下载总量",

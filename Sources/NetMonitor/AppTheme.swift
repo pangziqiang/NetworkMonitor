@@ -236,3 +236,101 @@ extension ButtonStyle where Self == GlassButtonStyle {
         GlassButtonStyle(variant: variant)
     }
 }
+
+/// A reusable "bento grid" card: subtle gradient fill + hairline border, optional fixed height.
+struct BentoCard<Content: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let minHeight: CGFloat?
+    let content: Content
+
+    init(minHeight: CGFloat? = nil, @ViewBuilder content: () -> Content) {
+        self.minHeight = minHeight
+        self.content = content()
+    }
+
+    var body: some View {
+        let isDark = colorScheme == .dark
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(minHeight: minHeight)
+            .padding(Spacing.md)
+            .background(
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(isDark ? 0.07 : 0.05),
+                        Color.white.opacity(isDark ? 0.045 : 0.03)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+            .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xl))
+            .overlay(
+                RoundedRectangle(cornerRadius: CornerRadius.xl)
+                    .stroke((isDark ? ThemeColors.dark : ThemeColors.light).cardBorder, lineWidth: 1)
+            )
+    }
+}
+
+/// Shared type scale so every screen (settings, popover, stats) uses one set of fonts.
+enum AppFont {
+    // Settings rows
+    static let rowIcon = Font.system(size: 12)
+    static let rowBody = Font.system(size: 12)
+    static let rowCaption = Font.system(size: 11)
+    static let sectionTitle = Font.system(size: 12, weight: .medium)
+
+    // Bento cards
+    static let cardHeader = Font.system(size: 10, weight: .semibold)
+    static let cardHeaderTracking: CGFloat = 0.4
+    static let cardTrailing = Font.system(size: 9.5, design: .monospaced)
+    static let metricValue = Font.system(size: 20, weight: .bold, design: .monospaced)
+    static let metricUnit = Font.system(size: 10, design: .monospaced)
+    static let miniCaption = Font.system(size: 10, design: .monospaced)
+}
+
+/// A standardized settings row: leading icon + label, trailing accessory.
+/// Renders with shared tokens so every settings section looks identical.
+struct SettingRow<Accessory: View, Leading: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let icon: String
+    let label: String
+    let enabled: Bool
+    let leading: Leading
+    let accessory: Accessory
+
+    init(icon: String, label: String, enabled: Bool = true,
+         @ViewBuilder leading: () -> Leading,
+         @ViewBuilder accessory: () -> Accessory) {
+        self.icon = icon
+        self.label = label
+        self.enabled = enabled
+        self.leading = leading()
+        self.accessory = accessory()
+    }
+
+    init(icon: String, label: String, enabled: Bool = true,
+         @ViewBuilder accessory: () -> Accessory) where Leading == EmptyView {
+        self.init(icon: icon, label: label, enabled: enabled,
+                  leading: { EmptyView() }, accessory: accessory)
+    }
+
+    var body: some View {
+        let theme = colorScheme == .dark ? ThemeColors.dark : ThemeColors.light
+        HStack(spacing: 10) {
+            leading
+            Image(systemName: icon)
+                .font(AppFont.rowIcon)
+                .foregroundColor(theme.textMuted)
+                .frame(width: 20)
+            Text(label)
+                .font(AppFont.rowBody)
+                .foregroundColor(theme.textSecondary)
+            Spacer()
+            accessory
+                .opacity(enabled ? 1.0 : 0.4)
+        }
+        .disabled(!enabled)
+        .accessibilityElement(children: .contain)
+    }
+}
