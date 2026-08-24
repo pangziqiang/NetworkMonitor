@@ -133,7 +133,21 @@ class FloatingWindowManager {
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary]
         panel.isMovableByWindowBackground = true
-        panel.contentView = view
+        // Glassmorphism: host the custom-drawn view on an NSVisualEffectView material so
+        // the floating widget gets a frosted, translucent background.
+        let effectView = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: 240, height: 140))
+        effectView.material = .hudWindow
+        effectView.blendingMode = .behindWindow
+        effectView.state = .active
+        effectView.wantsLayer = true
+        effectView.layer?.cornerRadius = 10
+        effectView.layer?.cornerCurve = .continuous
+        effectView.layer?.masksToBounds = true
+
+        view.frame = effectView.bounds
+        view.autoresizingMask = [.width, .height]
+        effectView.addSubview(view)
+        panel.contentView = effectView
 
         self.panel = panel
     }
@@ -214,7 +228,12 @@ private class FloatingWindowView: NSView {
     private static let gpuColor = NSColor(red: 0x4e/255.0, green: 0x8c/255.0, blue: 0xf7/255.0, alpha: 1.0)
     private static let memoryColor = NSColor(red: 0x38/255.0, green: 0xdf/255.0, blue: 0xc4/255.0, alpha: 1.0)
     private static let textWhite = NSColor(white: 0.95, alpha: 1.0)
-    private var bgColor: NSColor { NSColor(white: 0.1, alpha: bgAlpha) }
+    // Translucent tint over the NSVisualEffectView so the frosted material stays
+    // visible. The opacity slider still controls how dim the widget looks.
+    private var bgColor: NSColor {
+        let alpha = min(max(bgAlpha, 0.3), 1.0) * 0.6
+        return NSColor(white: 0.1, alpha: alpha)
+    }
 
     override var isFlipped: Bool { true }
 
