@@ -230,10 +230,10 @@ struct StatusBarView: View {
                         HStack(spacing: 4) {
                             Image(systemName: "cpu")
                                 .font(.system(size: 11))
-                                .foregroundColor(.cpuColor)
+                                .foregroundColor(loadColor(system.cpuUsage))
                             Text("\(String(format: "%.0f", system.cpuUsage))%")
                                 .font(.system(size: 12, weight: .medium, design: .monospaced))
-                                .foregroundColor(.cpuColor)
+                                .foregroundColor(loadColor(system.cpuUsage))
                         }
                         .accessibilityLabel("\(L10n.tr("CPU Usage")) \(String(format: "%.0f", system.cpuUsage))%")
                     }
@@ -267,5 +267,12 @@ struct StatusBarView: View {
             }
         }
         .fixedSize()
+    }
+
+    // Load-based CPU color: green (idle) -> yellow (busy) -> red (hot).
+    private func loadColor(_ pct: Double) -> Color {
+        if pct < 30 { return .downloadColor }
+        if pct < 70 { return .cpuColor }
+        return .errorColor
     }
 }
