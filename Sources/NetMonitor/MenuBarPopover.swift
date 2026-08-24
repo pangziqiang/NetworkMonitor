@@ -206,11 +206,17 @@ struct MenuBarPopover: View {
                         .font(AppFont.metricUnit)
                         .foregroundColor(theme.textMuted)
                 }
-                MiniSparkLine(data: history, times: times, color: color, showAxis: false, showPeak: false,
-                              fixedMax: speedChartMax(peak: history.max() ?? 0),
-                              formatValue: { v in formatSpeed(v, unit: settings.displayUnit) })
-                    .frame(height: 20)
-                    .accessibilityLabel(label)
+                if history.count >= 2 {
+                    MiniSparkLine(data: history, times: times, color: color, showAxis: false, showPeak: false,
+                                  fixedMax: speedChartMax(peak: history.max() ?? 0),
+                                  formatValue: { v in formatSpeed(v, unit: settings.displayUnit) })
+                        .frame(height: 20)
+                        .accessibilityLabel(label)
+                } else {
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(theme.textMuted.opacity(0.08))
+                        .frame(height: 20)
+                }
             }
         }
         .contentShape(Rectangle())
@@ -367,12 +373,23 @@ struct MenuBarPopover: View {
 
                 let processes = sortedProcesses
                 VStack(spacing: 2) {
-                    ForEach(Array(processes.enumerated()), id: \.element.pid) { _, snap in
-                        processRow(snap)
-                    }
-                    if let selfSnap = system.processMonitor.selfInfo {
-                        Divider().opacity(0.15).padding(.vertical, 2)
-                        selfProcessRow(selfSnap)
+                    if processes.isEmpty {
+                        HStack(spacing: 6) {
+                            Image(systemName: "tray")
+                            Text(L10n.tr("No Process Data Yet"))
+                        }
+                        .font(.system(size: 11))
+                        .foregroundColor(theme.textMuted)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                    } else {
+                        ForEach(Array(processes.enumerated()), id: \.element.pid) { _, snap in
+                            processRow(snap)
+                        }
+                        if let selfSnap = system.processMonitor.selfInfo {
+                            Divider().opacity(0.15).padding(.vertical, 2)
+                            selfProcessRow(selfSnap)
+                        }
                     }
                 }
             }

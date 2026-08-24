@@ -170,6 +170,7 @@ public enum L10n {
         "View Details": "查看详情",
         "View Traffic Details": "双击查看流量统计",
         "Top Processes": "活跃应用",
+        "No Process Data Yet": "暂无进程数据",
         "By CPU": "按 CPU",
         "By CPU Total": "按 CPU 总",
         "By Memory": "按内存",
