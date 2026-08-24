@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NetMonitor 弹窗 · 当前 vs Bento 网格方案</title>
+<style>
+  :root {
+    --appBg: #16161a;
+    --cardBg: rgba(255,255,255,0.055);
+    --cardBgHi: rgba(255,255,255,0.075);
+    --cardBorder: rgba(255,255,255,0.09);
+    --txt1: #e8edf3;
+    --txt2: rgba(235,240,247,0.72);
+    --txt3: rgba(235,240,247,0.5);
+    --down: #34d399;
+    --up: #a78bfa;
+    --cpu: #f5b041;
+    --gpu: #5b8def;
+    --mem: #34d0b5;
+    --temp: #ef5a5a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html,body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #1d1d23 0%, #121216 60%);
+    color: #cdd4dd;
+    padding: 40px 28px 80px;
+  }
+  .ico { width: 14px; height: 14px; flex: none; display: block; }
+  .num { font-family: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+  .page-head { text-align: center; margin-bottom: 34px; }
+  .page-head h1 { font-size: 21px; font-weight: 650; color: #fff; letter-spacing: .2px; }
+  .page-head p { margin-top: 8px; font-size: 12.5px; color: var(--txt3); }
+  .tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .tag.now { background: rgba(255,255,255,0.07); color: var(--txt2); }
+  .tag.bento { background: rgba(52,211,153,0.14); color: var(--down); }
+
+  .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(392px, 1fr)); gap: 44px; justify-items: center; max-width: 920px; margin: 0 auto; align-items: start; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .col-title { font-size: 14px; font-weight: 650; color: #fff; letter-spacing: .4px; }
+  .col-sub { font-size: 11.5px; color: var(--txt3); margin-top: -10px; }
+
+  /* 弹窗骨架 */
+  .popover { width: 392px; background: var(--appBg); border-radius: 14px; border: 1px solid rgba(255,255,255,0.10); box-shadow: 0 22px 50px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06); overflow: hidden; }
+  .head { display: flex; align-items: center; gap: 11px; padding: 12px 14px 8px; }
+  .logo { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; color: var(--down); background: linear-gradient(180deg, rgba(52,211,153,0.20), rgba(52,211,153,0.08)); border: 1px solid rgba(52,211,153,0.18); }
+  .logo svg { width: 17px; height: 17px; }
+  .head .meta { line-height: 1.15; }
+  .head .app { font-size: 13.5px; font-weight: 650; color: var(--txt1); }
+  .head .st { display: flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--txt2); margin-top: 3px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--down); box-shadow: 0 0 6px rgba(52,211,153,0.7); }
+  .head .sp { flex: 1; }
+  .icon-btn { color: var(--txt3); display: flex; padding: 4px; border-radius: 6px; }
+  .icon-btn:hover { background: rgba(255,255,255,0.06); color: var(--txt2); }
+  .inner { padding: 6px 14px 12px; }
+
+  .sect { display: flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--txt3); padding: 10px 2px 8px; }
+
+  /* 当前布局 */
+  .bigspeed { display: flex; gap: 10px; padding: 2px 0 10px; }
+  .speed { flex: 1; display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--cardBorder); background: linear-gradient(180deg, var(--cardBgHi), var(--cardBg)); }
+  .speed .ico { width: 20px; height: 20px; }
+  .speed .val { font-size: 14px; font-weight: 600; font-family: "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .badges { display: flex; gap: 10px; padding-bottom: 2px; }
+  .b { flex: 1; border-radius: 10px; border: 1px solid; padding: 8px 0 9px; text-align: center; background: var(--cardBg); }
+  .b .lb { font-size: 9.5px; color: var(--txt3); }
+  .b .v { font-size: 13px; font-weight: 650; margin-top: 3px; font-family: "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .chart { margin-top: 10px; padding: 8px 10px 6px; border-radius: 10px; border: 1px solid var(--cardBorder); background: var(--cardBg); }
+  .chart .lb { font-size: 10px; font-weight: 600; letter-spacing: .3px; display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; }
+  .chart .lb .p { font-size: 10px; font-weight: 600; font-family: "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .chart svg { width: 100%; height: 46px; display: block; }
+
+  .statrow3 { display: flex; gap: 8px; padding-bottom: 2px; }
+  .sc { flex: 1; text-align: center; border-radius: 10px; border: 1px solid var(--cardBorder); padding: 8px 0 9px; background: var(--cardBg); }
+  .sc .lb { font-size: 9.5px; color: var(--txt3); display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .sc .lb .ico { width: 10px; height: 10px; }
+  .sc .v { font-size: 13px; font-weight: 650; margin-top: 3px; font-family: "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .sysrow { margin-top: 10px; padding: 6px 4px 0; }
+  .sysrow .top { display: flex; justify-content: space-between; align-items: center; font-size: 10px; }
+  .sysrow .thm { color: var(--txt3); display: flex; align-items: center; gap: 4px; }
+  .sysrow .thm .ico { width: 11px; height: 11px; }
+  .sysrow .nm { font-weight: 650; display: flex; align-items: center; gap: 6px; font-family: "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; font-size: 10px; }
+  .sysrow svg { width: 100%; height: 44px; display: block; margin-top: 4px; }
+
+  .prochead { display: flex; align-items: center; justify-content: space-between; padding: 12px 2px 6px; }
+  .prochead .t { font-size: 11px; font-weight: 650; color: var(--txt2); display: flex; align-items: center; gap: 6px; }
+  .prochead .t .ico { width: 12px; height: 12px; }
+  .pbtn { font-size: 10px; color: var(--txt3); background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.07); border-radius: 5px; padding: 2px 7px; margin-left: 5px; }
+  .pbtn.on { color: var(--down); background: rgba(52,211,153,0.11); border-color: rgba(52,211,153,0.22); }
+  .proc { display: flex; align-items: center; gap: 8px; font-size: 11px; padding: 5px 2px; }
+  .proc .nm { flex: 1; color: var(--txt1); display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .aicon { width: 16px; height: 16px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 8px; font-weight: 700; color: rgba(255,255,255,0.85); flex: none; }
+  .bar5 { display: flex; gap: 2px; flex: none; }
+  .bar5 i { width: 7px; height: 10px; border-radius: 1.5px; background: rgba(255,255,255,0.14); display: block; }
+  .bar5 i.on { background: currentColor; }
+  .proc .pct { width: 46px; text-align: right; font-family: "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; font-weight: 650; font-size: 10.5px; }
+  .sel { margin: 6px 0 2px; padding: 5px 9px; border-radius: 7px; background: rgba(52,211,153,0.06); border: 1px solid rgba(52,211,153,0.10); color: var(--txt2); font-size: 10px; display: flex; justify-content: space-between; font-family: "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+  .actions { display: flex; align-items: center; gap: 2px; padding: 12px 0 4px; border-top: 1px solid rgba(255,255,255,0.07); margin-top: 12px; }
+  .actions .a { font-size: 11.5px; color: var(--txt2); padding: 6px 10px; border-radius: 7px; display: flex; align-items: center; gap: 6px; }
+  .actions .a .ico { width: 12px; height: 12px; }
+  .actions .a.danger { color: var(--temp); }
+  .actions .sp { flex: 1; }
+
+  /* Bento */
+  .bento { display: flex; flex-direction: column; gap: 10px; }
+  .bgrid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .bcard { background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.045)); border: 1px solid var(--cardBorder); border-radius: 12px; padding: 10px 12px 11px; display: flex; flex-direction: column; box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); }
+  .bcard .h { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--txt3); }
+  .bcard .h .ico { width: 11px; height: 11px; }
+  .bcard .h .sp { flex: 1; }
+  .bcard .h .r { font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 9.5px; color: var(--txt3); }
+  .bcard .metric { display: flex; align-items: baseline; gap: 4px; margin-top: 9px; }
+  .bcard .metric .big { font-size: 23px; font-weight: 750; font-family: "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; letter-spacing: -.6px; line-height: 1; }
+  .bcard .metric .unit { font-size: 10px; color: var(--txt3); font-family: "SF Mono", Menlo, monospace; }
+  .bcard .spark { margin-top: 8px; }
+  .bcard .spark svg { width: 100%; height: 20px; display: block; }
+  .bcard.tall { min-height: 118px; }
+  .bcard.tall .metric { margin-top: auto; }
+  .bcard.tall .spark svg { height: 24px; }
+  .bcard .minirow { display: flex; gap: 12px; margin-top: 9px; font-size: 10px; color: var(--txt3); }
+  .bcard .minirow b { font-weight: 650; font-family: "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .tstrip { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--cardBorder); background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.045)); font-size: 10.5px; }
+  .tstrip .lb { color: var(--txt3); font-size: 9.5px; }
+  .tstrip .v { font-family: "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; font-weight: 650; }
+  .tstrip .sp { flex: 1; }
+  .sortline { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 650; letter-spacing: .3px; text-transform: uppercase; color: var(--txt3); margin-bottom: 6px; }
+  .sortline .ico { width: 12px; height: 12px; }
+  .sortline .sp { flex: 1; }
+  .procrow { display: flex; align-items: center; gap: 8px; font-size: 11px; padding: 4px 0; }
+  .procrow .nm { flex: 1; color: var(--txt1); display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .procrow .pct { width: 46px; text-align: right; font-family: "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; font-weight: 650; font-size: 10.5px; }
+
+  .foot { max-width: 840px; margin: 44px auto 0; font-size: 12px; line-height: 1.75; color: var(--txt2); }
+  .foot h3 { color: #fff; font-size: 13px; margin: 16px 0 6px; }
+  .foot ul { margin: 0; padding-left: 18px; }
+  .foot li { margin: 3px 0; }
+  .note { color: var(--txt3); font-size: 11px; text-align: center; margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <h1>NetMonitor 菜单栏弹窗 · 布局对比</h1>
+  <p><span class="tag now">当前 · 瀑布流</span>&nbsp;&nbsp;vs&nbsp;&nbsp;<span class="tag bento">Bento 网格方案</span>&nbsp;&nbsp;·&nbsp;&nbsp;392pt · 深色 #16161a</p>
+</div>
+
+<div class="compare">
+
+  <!-- ============ 当前 ============ -->
+  <div class="col">
+    <div class="col-title">当前布局</div>
+    <div class="col-sub">全宽行堆叠 · 曲线占高 · 数据重复</div>
+    <div class="popover">
+      <div class="head">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 18 0"/><path d="M7.5 12a4.5 4.5 0 0 1 9 0"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
+        </div>
+        <div class="meta">
+          <div class="app">NetMonitor</div>
+          <div class="st"><span class="dot"></span>正在监控</div>
+        </div>
+        <div class="sp"></div>
+        <div class="icon-btn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M18.4 5.6l-.7.7M6.3 17.7l-.7.7"/><circle cx="12" cy="12" r="3.2"/></svg></div>
+      </div>
+
+      <div class="inner">
+        <div class="sect">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>实时流量
+        </div>
+
+        <div class="bigspeed">
+          <div class="speed"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/></svg><span class="val" style="color:var(--down)">45.2 MB/s</span></div>
+          <div class="speed"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V8"/><path d="m6 14 6-6 6 6"/></svg><span class="val" style="color:var(--up)">12.8 MB/s</span></div>
+        </div>
+
+        <div class="badges">
+          <div class="b" style="border-color:rgba(52,211,153,0.18)"><div class="lb">下载总量 · 今日</div><div class="v" style="color:var(--down)">3.2 GB</div></div>
+          <div class="b" style="border-color:rgba(167,139,250,0.18)"><div class="lb">上传总量 · 今日</div><div class="v" style="color:var(--up)">480 MB</div></div>
+        </div>
+
+        <div class="chart">
+          <div class="lb" style="color:var(--down)"><span>下载速度</span><span class="p" style="color:var(--down)">45.2 MB/s</span></div>
+          <svg viewBox="0 0 344 46" preserveAspectRatio="none"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity=".45"/><stop offset="1" stop-color="#34d399" stop-opacity="0"/></linearGradient></defs><path d="M0,34 C24,36 48,22 72,26 C96,30 120,12 144,17 C168,22 192,8 216,12 C240,16 264,5 288,8 C312,10 330,4 344,6" fill="none" stroke="#34d399" stroke-width="1.6"/><path d="M0,34 C24,36 48,22 72,26 C96,30 120,12 144,17 C168,22 192,8 216,12 C240,16 264,5 288,8 C312,10 330,4 344,6 L344,46 L0,46 Z" fill="url(#g1)"/></svg>
+        </div>
+        <div class="chart">
+          <div class="lb" style="color:var(--up)"><span>上传速度</span><span class="p" style="color:var(--up)">12.8 MB/s</span></div>
+          <svg viewBox="0 0 344 46" preserveAspectRatio="none"><defs><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a78bfa" stop-opacity=".45"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></linearGradient></defs><path d="M0,38 C24,37 48,30 72,33 C96,35 120,26 144,29 C168,32 192,20 216,24 C240,27 264,16 288,20 C312,22 330,14 344,16" fill="none" stroke="#a78bfa" stroke-width="1.6"/><path d="M0,38 C24,37 48,30 72,33 C96,35 120,26 144,29 C168,32 192,20 216,24 C240,27 264,16 288,20 C312,22 330,14 344,16 L344,46 L0,46 Z" fill="url(#g2)"/></svg>
+        </div>
+
+        <div class="sect">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z"/><path d="M12 7v5l3 2"/></svg>系统资源
+        </div>
+
+        <div class="statrow3">
+          <div class="sc"><div class="lb"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 9h2v6H9zM13 9h2v3h-2z"/></svg>CPU</div><div class="v" style="color:var(--cpu)">23.5%</div></div>
+          <div class="sc"><div class="lb"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>GPU</div><div class="v" style="color:var(--gpu)">41.2%</div></div>
+          <div class="sc"><div class="lb"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 3v2M9 10v2M9 17v2"/></svg>MEM</div><div class="v" style="color:var(--mem)">61.3%</div></div>
+        </div>
+
+        <div class="sysrow">
+          <div class="top"><span class="thm"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 14.8V6a2 2 0 0 0-4 0v8.8a4 4 0 1 0 4 0z"/></svg>61°C</span><span class="nm" style="color:var(--cpu)">CPU <span style="color:var(--cpu)">23.5%</span></span></div>
+          <svg viewBox="0 0 344 44" preserveAspectRatio="none"><path d="M0,34 C28,36 56,25 84,28 C112,31 140,18 168,21 C196,24 224,13 252,16 C280,19 320,9 344,11" fill="none" stroke="#f5b041" stroke-width="1.6"/><path d="M0,34 C28,36 56,25 84,28 C112,31 140,18 168,21 C196,24 224,13 252,16 C280,19 320,9 344,11 L344,44 L0,44 Z" fill="url(#gc)" opacity=".18"/><defs><linearGradient id="gc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5b041" stop-opacity=".5"/><stop offset="1" stop-color="#f5b041" stop-opacity="0"/></linearGradient></defs></svg>
+        </div>
+        <div class="sysrow">
+          <div class="top"><span class="thm"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 14.8V6a2 2 0 0 0-4 0v8.8a4 4 0 1 0 4 0z"/></svg>48°C</span><span class="nm" style="color:var(--gpu)">GPU <span style="color:var(--gpu)">41.2%</span></span></div>
+          <svg viewBox="0 0 344 44" preserveAspectRatio="none"><path d="M0,38 C28,35 56,29 84,32 C112,35 140,24 168,27 C196,30 224,18 252,22 C280,25 320,15 344,17" fill="none" stroke="#5b8def" stroke-width="1.6"/><path d="M0,38 C28,35 56,29 84,32 C112,35 140,24 168,27 C196,30 224,18 252,22 C280,25 320,15 344,17 L344,44 L0,44 Z" fill="url(#gb)" opacity=".18"/><defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b8def" stop-opacity=".5"/><stop offset="1" stop-color="#5b8def" stop-opacity="0"/></linearGradient></defs></svg>
+        </div>
+        <div class="sysrow">
+          <div class="top"><span class="thm"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 14.8V6a2 2 0 0 0-4 0v8.8a4 4 0 1 0 4 0z"/></svg>52°C</span><span class="nm" style="color:var(--mem)">MEM <span style="color:var(--mem)">61.3%</span></span></div>
+          <svg viewBox="0 0 344 44" preserveAspectRatio="none"><path d="M0,30 C28,33 56,26 84,30 C112,34 140,22 168,26 C196,29 224,20 252,24 C280,27 320,18 344,21" fill="none" stroke="#34d0b5" stroke-width="1.6"/><path d="M0,30 C28,33 56,26 84,30 C112,34 140,22 168,26 C196,29 224,20 252,24 C280,27 320,18 344,21 L344,44 L0,44 Z" fill="url(#gm)" opacity=".18"/><defs><linearGradient id="gm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d0b5" stop-opacity=".5"/><stop offset="1" stop-color="#34d0b5" stop-opacity="0"/></linearGradient></defs></svg>
+        </div>
+
+        <div class="prochead">
+          <span class="t"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h13M16 12l-4-4m4 4-4 4M8 5h13M8 19h13"/></svg>活跃应用</span>
+          <span><span class="pbtn on">按CPU</span><span class="pbtn">按CPU总</span><span class="pbtn">按内存</span><span class="pbtn">按网络</span></span>
+        </div>
+        <div class="sel"><span>本机 · 12 核</span><span>13.2%</span></div>
+        <div class="proc"><span class="nm"><span class="aicon" style="background:linear-gradient(135deg,#5b8def,#7a5bf0)">W</span>WindowServer</span><span class="bar5" style="color:var(--cpu)"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="pct" style="color:var(--cpu)">39.1%</span></div>
+        <div class="proc"><span class="nm"><span class="aicon" style="background:linear-gradient(135deg,#34d399,#2baa7f)">C</span>Codex</span><span class="bar5" style="color:var(--cpu)"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="pct" style="color:var(--cpu)">12.4%</span></div>
+        <div class="proc"><span class="nm"><span class="aicon" style="background:linear-gradient(135deg,#f5b041,#e08a2a)">L</span>Light Stats</span><span class="bar5" style="color:var(--cpu)"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="pct" style="color:var(--cpu)">11.8%</span></div>
+
+        <div class="actions">
+          <span class="a"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 7 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H1a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 2.6 7a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H7a1.6 1.6 0 0 0 1-1.5V1a2 2 0 1 1 4 0v.1A1.6 1.6 0 0 0 13 2.6a1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V7a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>设置</span>
+          <span class="a"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>流量统计</span>
+          <span class="sp"></span>
+          <span class="a danger"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>退出</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Bento ============ -->
+  <div class="col">
+    <div class="col-title" style="color:var(--down)">Bento 网格方案</div>
+    <div class="col-sub">等宽卡片 · 等高对齐 · 紧凑少滚动</div>
+    <div class="popover">
+      <div class="head">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 18 0"/><path d="M7.5 12a4.5 4.5 0 0 1 9 0"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
+        </div>
+        <div class="meta">
+          <div class="app">NetMonitor</div>
+          <div class="st"><span class="dot"></span>正在监控</div>
+        </div>
+        <div class="sp"></div>
+        <div class="icon-btn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M18.4 5.6l-.7.7M6.3 17.7l-.7.7"/><circle cx="12" cy="12" r="3.2"/></svg></div>
+      </div>
+
+      <div class="inner">
+        <div class="bento">
+
+          <div class="bgrid2">
+            <div class="bcard">
+              <div class="h"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/></svg>下载<span class="sp"></span><span class="r">会话</span></div>
+              <div class="metric"><span class="big" style="color:var(--down)">45.2</span><span class="unit">MB/s</span></div>
+              <div class="spark"><svg viewBox="0 0 160 20" preserveAspectRatio="none"><path d="M0,14 C20,15 40,9 60,11 C80,13 100,6 120,8 C140,9 150,4 160,5" fill="none" stroke="#34d399" stroke-width="1.5"/></svg></div>
+            </div>
+            <div class="bcard">
+              <div class="h"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V8"/><path d="m6 14 6-6 6 6"/></svg>上传<span class="sp"></span><span class="r">会话</span></div>
+              <div class="metric"><span class="big" style="color:var(--up)">12.8</span><span class="unit">MB/s</span></div>
+              <div class="spark"><svg viewBox="0 0 160 20" preserveAspectRatio="none"><path d="M0,12 C20,13 40,8 60,10 C80,12 100,6 120,8 C140,9 150,5 160,6" fill="none" stroke="#a78bfa" stroke-width="1.5"/></svg></div>
+            </div>
+          </div>
+
+          <div class="tstrip">
+            <span class="lb">今日</span>
+            <span class="v" style="color:var(--down)">↓ 3.2 GB</span>
+            <span class="v" style="color:var(--up)">↑ 480 MB</span>
+            <span class="sp"></span>
+            <span class="lb">会话</span>
+            <span class="v" style="color:var(--down)">↓ 186 MB</span>
+            <span class="v" style="color:var(--up)">↑ 22 MB</span>
+          </div>
+
+          <div class="bgrid2">
+            <div class="bcard tall">
+              <div class="h"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 9h2v6H9zM13 9h2v3h-2z"/></svg>CPU<span class="sp"></span><span class="r"><svg class="ico" style="vertical-align:-2px;width:10px;height:10px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 14.8V6a2 2 0 0 0-4 0v8.8a4 4 0 1 0 4 0z"></path></svg> 61°C</span></div>
+              <div class="metric"><span class="big" style="color:var(--cpu)">23.5</span><span class="unit">%</span></div>
+              <div class="spark"><svg viewBox="0 0 160 24" preserveAspectRatio="none"><path d="M0,17 C20,18 40,12 60,13 C80,14 100,7 120,10 C140,11 150,6 160,7" fill="none" stroke="#f5b041" stroke-width="1.5"/></svg></div>
+            </div>
+            <div class="bcard tall">
+              <div class="h"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 3v2M9 10v2M9 17v2"/></svg>MEM<span class="sp"></span><span class="r"><svg class="ico" style="vertical-align:-2px;width:10px;height:10px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 14.8V6a2 2 0 0 0-4 0v8.8a4 4 0 1 0 4 0z"></path></svg> 52°C</span></div>
+              <div class="metric"><span class="big" style="color:var(--mem)">61.3</span><span class="unit">%</span></div>
+              <div class="spark"><svg viewBox="0 0 160 24" preserveAspectRatio="none"><path d="M0,15 C20,17 40,11 60,14 C80,16 100,9 120,12 C140,13 150,8 160,10" fill="none" stroke="#34d0b5" stroke-width="1.5"/></svg></div>
+            </div>
+            <div class="bcard tall">
+              <div class="h"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>GPU<span class="sp"></span><span class="r"><svg class="ico" style="vertical-align:-2px;width:10px;height:10px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 14.8V6a2 2 0 0 0-4 0v8.8a4 4 0 1 0 4 0z"></path></svg> 48°C</span></div>
+              <div class="metric"><span class="big" style="color:var(--gpu)">41.2</span><span class="unit">%</span></div>
+              <div class="spark"><svg viewBox="0 0 160 24" preserveAspectRatio="none"><path d="M0,19 C20,17 40,14 60,16 C80,18 100,10 120,13 C140,14 150,10 160,11" fill="none" stroke="#5b8def" stroke-width="1.5"/></svg></div>
+            </div>
+            <div class="bcard tall">
+              <div class="h"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 14.8V6a2 2 0 0 0-4 0v8.8a4 4 0 1 0 4 0z"/></svg>温度</div>
+              <div class="metric"><span class="big" style="color:var(--temp)">61</span><span class="unit">°C</span></div>
+              <div class="minirow"><span>GPU <b style="color:var(--gpu)">48°</b></span><span>MEM <b style="color:var(--mem)">52°</b></span></div>
+            </div>
+          </div>
+
+          <div class="bcard" style="min-height:auto">
+            <div class="sortline">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>活跃应用
+              <span class="sp"></span>
+              <span class="pbtn on">按CPU</span><span class="pbtn">按内存</span><span class="pbtn">按网络</span>
+            </div>
+            <div class="procrow"><span class="nm"><span class="aicon" style="background:linear-gradient(135deg,#5b8def,#7a5bf0)">W</span>WindowServer</span><span class="bar5" style="color:var(--cpu)"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="pct" style="color:var(--cpu)">39.1%</span></div>
+            <div class="procrow"><span class="nm"><span class="aicon" style="background:linear-gradient(135deg,#34d399,#2baa7f)">C</span>Codex</span><span class="bar5" style="color:var(--cpu)"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="pct" style="color:var(--cpu)">12.4%</span></div>
+            <div class="procrow"><span class="nm"><span class="aicon" style="background:linear-gradient(135deg,#f5b041,#e08a2a)">L</span>Light Stats</span><span class="bar5" style="color:var(--cpu)"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="pct" style="color:var(--cpu)">11.8%</span></div>
+            <div class="procrow"><span class="nm"><span class="aicon" style="background:linear-gradient(135deg,#34d0b5,#2a9d88)">i</span>本机</span><span class="bar5" style="color:var(--mem)"><i class="on"></i><i></i><i></i><i></i><i></i></span><span class="pct" style="color:var(--mem)">13.2%</span></div>
+          </div>
+
+        </div>
+
+        <div class="actions">
+          <span class="a"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 7 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H1a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 2.6 7a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H7a1.6 1.6 0 0 0 1-1.5V1a2 2 0 1 1 4 0v.1A1.6 1.6 0 0 0 13 2.6a1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V7a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>设置</span>
+          <span class="a"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>流量统计</span>
+          <span class="sp"></span>
+          <span class="a danger"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>退出</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="foot">
+  <h3>改动要点</h3>
+  <ul>
+    <li>新增 <code>BentoCard</code>，主指标用 2 列网格 + 固定高度，保证每行卡片等高对齐。</li>
+    <li>下载/上传合进两张 hero 速度卡（大数字 + 迷你曲线），去掉两行全宽曲线。</li>
+    <li>今日/会话流量合并成一条通栏流量条。</li>
+    <li>CPU/GPU/MEM 卡合并 statCard + 全宽大图，数字 + 小曲线 + 温度一行收纳，不再重复。</li>
+    <li>进程列表收进卡片，行用 5 格迷你进度条。</li>
+    <li>所有设置开关（显示今日流量 / 进程 / 数量 / 单位）与交互保持不变。</li>
+  </ul>
+</div>
+<div class="note">静态效果预览（HTML/CSS），非真实运行界面。确认方向后我再改 SwiftUI 实现。</div>
+
+</body>
+</html>
