@@ -29,7 +29,7 @@ struct GraphDetailView: View {
                 }
                 if data.isEmpty {
                     Spacer()
-                    Text(L10n.tr("No Data Available")).font(.system(size: 14)).foregroundColor(theme.textMuted)
+                    Text(L10n.tr("No Data Available")).font(AppFont.appTitle).foregroundColor(theme.textMuted)
                     Spacer()
                 } else {
                     GraphCanvas(data: data, color: color, showLabels: true, yUnit: unit, times: times)

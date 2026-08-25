@@ -94,7 +94,7 @@ struct BarChartRenderer: View {
             HStack(spacing: 6) {
                 Circle().fill(color).frame(width: 8, height: 8)
                 Text(color == .downloadColor ? L10n.tr("Download Traffic") : L10n.tr("Upload Traffic"))
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(AppFont.captionSemibold)
                     .foregroundColor(theme.textSecondary.opacity(0.53))
                 Spacer()
             }
@@ -117,7 +117,7 @@ struct BarChartRenderer: View {
             ForEach(0..<config.yTicks, id: \.self) { i in
                 let val = sharedMax * Double(config.yTicks - 1 - i) / Double(config.yTicks - 1)
                 Text(barFormatBytes(UInt64(val)))
-                    .font(.system(size: 9, design: .monospaced))
+                    .font(AppFont.tinyMono)
                     .foregroundColor(theme.textMuted.opacity(0.3))
                     .frame(height: config.cH / CGFloat(config.yTicks - 1), alignment: .top)
                     .frame(maxWidth: .infinity, alignment: .trailing)

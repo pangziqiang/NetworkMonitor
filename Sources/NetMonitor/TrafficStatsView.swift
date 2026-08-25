@@ -116,10 +116,10 @@ struct TrafficStatsView: View {
                     .frame(width: 32, height: 32)
                 Image(systemName: "chart.bar.fill")
                     .foregroundColor(.downloadColor)
-                    .font(.system(size: 14))
+                    .font(AppFont.titleIcon)
             }
             Text(L10n.tr("Traffic Statistics"))
-                .font(.system(size: 14, weight: .semibold))
+                .font(AppFont.appTitle)
                 .foregroundColor(theme.textPrimary)
             Spacer()
         }
@@ -137,7 +137,7 @@ struct TrafficStatsView: View {
                     withAnimation(.easeInOut(duration: 0.15)) { timeRange = range }
                 } label: {
                     Text(range.displayName)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(AppFont.sectionTitle)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
                         .background(isSelected ? Color.downloadColor.opacity(0.15) : Color.clear)
@@ -167,8 +167,8 @@ struct TrafficStatsView: View {
                     resetToToday()
                 } label: {
                     HStack(spacing: 4) {
-                        Image(systemName: "arrow.uturn.backward").font(.system(size: 10))
-                        Text(L10n.tr("Today")).font(.system(size: 11))
+                        Image(systemName: "arrow.uturn.backward").font(AppFont.small)
+                        Text(L10n.tr("Today")).font(AppFont.caption)
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
@@ -186,8 +186,8 @@ struct TrafficStatsView: View {
                 openProcessHistory()
             } label: {
                 HStack(spacing: 5) {
-                    Image(systemName: "app.badge").font(.system(size: 11))
-                    Text(L10n.tr("Process Traffic History")).font(.system(size: 11))
+                    Image(systemName: "app.badge").font(AppFont.caption)
+                    Text(L10n.tr("Process Traffic History")).font(AppFont.caption)
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
@@ -226,13 +226,13 @@ struct TrafficStatsView: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "calendar")
-                    .font(.system(size: 11))
+                    .font(AppFont.caption)
                     .foregroundColor(theme.textMuted)
                 Text(formatDateStr(selectedDateStr))
-                    .font(.system(size: 12))
+                    .font(AppFont.body)
                     .foregroundColor(theme.textSecondary)
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 9))
+                    .font(AppFont.tiny)
                     .foregroundColor(theme.textMuted)
             }
             .padding(.horizontal, 10)
@@ -297,13 +297,13 @@ struct TrafficStatsView: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "calendar")
-                        .font(.system(size: 11))
+                        .font(AppFont.caption)
                         .foregroundColor(theme.textMuted)
                     Text(dayDropdownLabel)
-                        .font(.system(size: 12))
+                        .font(AppFont.body)
                         .foregroundColor(theme.textSecondary)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 9))
+                        .font(AppFont.tiny)
                         .foregroundColor(theme.textMuted)
                 }
                 .padding(.horizontal, 10)
@@ -361,12 +361,12 @@ struct TrafficStatsView: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Text(label)
-                    .font(.system(size: 12))
+                    .font(AppFont.body)
                     .foregroundColor(value == selected ? .downloadColor : theme.textSecondary)
                 Spacer()
                 if value == selected {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 10))
+                        .font(AppFont.small)
                         .foregroundColor(.downloadColor)
                 }
             }
@@ -415,7 +415,7 @@ struct TrafficStatsView: View {
     private func stepButton(systemImage: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.system(size: 11, weight: .semibold))
+                .font(AppFont.captionSemibold)
                 .frame(width: 24, height: 22)
                 .contentShape(Rectangle())
         }
@@ -461,13 +461,13 @@ struct TrafficStatsView: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "calendar")
-                        .font(.system(size: 11))
+                        .font(AppFont.caption)
                         .foregroundColor(theme.textMuted)
                     Text(monthRangeLabel)
-                        .font(.system(size: 12))
+                        .font(AppFont.body)
                         .foregroundColor(theme.textSecondary)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 9))
+                        .font(AppFont.tiny)
                         .foregroundColor(theme.textMuted)
                 }
                 .padding(.horizontal, 10)
@@ -607,7 +607,7 @@ struct TrafficStatsView: View {
                 VStack {
                     Spacer()
                     Text(L10n.tr("No Data"))
-                        .font(.system(size: 14))
+                        .font(AppFont.appTitle)
                         .foregroundColor(theme.textMuted)
                     Spacer()
                 }
@@ -638,10 +638,10 @@ struct TrafficStatsView: View {
     private func statItem(label: String, value: String, color: Color, small: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label)
-                .font(.system(size: 10))
+                .font(AppFont.small)
                 .foregroundColor(theme.textMuted.opacity(0.53))
             Text(value)
-                .font(.system(size: small ? 13 : 16, weight: .bold, design: .monospaced))
+                .font(small ? AppFont.statValueSmall : AppFont.statValue)
                 .foregroundColor(color)
         }
     }
@@ -728,11 +728,11 @@ struct TrafficStatsView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(detailLabel)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(AppFont.sheetTitle)
                 Spacer()
                 Button(L10n.tr("Close")) { showDetailSheet = false }
                     .buttonStyle(.plain)
-                    .font(.system(size: 13))
+                    .font(AppFont.body)
                     .foregroundColor(.downloadColor)
             }
             .padding(.bottom, 8)
@@ -753,7 +753,7 @@ struct TrafficStatsView: View {
                                 .frame(width: 150, alignment: .trailing)
                                 .foregroundColor(detailType == .upload ? .uploadColor : theme.textMuted)
                         }
-                        .font(.system(size: 11, weight: .medium))
+                        .font(AppFont.captionMedium)
                         .foregroundColor(theme.textMuted)
                         .padding(.horizontal, 14).padding(.vertical, 8)
                         .background(theme.textMuted.opacity(0.05))
@@ -774,7 +774,7 @@ struct TrafficStatsView: View {
                                     .fontWeight(detailType == .upload ? .bold : .regular)
                                     .frame(width: 150, alignment: .trailing)
                             }
-                            .font(.system(size: 12, design: .monospaced))
+                            .font(AppFont.bodyMono)
                             .foregroundColor(theme.textPrimary)
                             .padding(.horizontal, 14).padding(.vertical, 6)
                             Divider().opacity(0.1)
@@ -826,10 +826,10 @@ struct TrafficStatsView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(L10n.tr("Process Traffic History"))
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(AppFont.sheetSubtitle)
                     .foregroundColor(theme.textPrimary)
                 Text(historyRangeLabel)
-                    .font(.system(size: 10, design: .monospaced))
+                    .font(AppFont.smallMono)
                     .foregroundColor(theme.textMuted)
                 Spacer()
                 Button(L10n.tr("Close")) { showProcessHistory = false }
@@ -840,10 +840,10 @@ struct TrafficStatsView: View {
             if let sel = selectedProcess {
                 HStack(spacing: 8) {
                     Text(sel.name)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(AppFont.bodyMedium)
                         .foregroundColor(.downloadColor)
                     Text(L10n.tr("Daily Breakdown"))
-                        .font(.system(size: 10))
+                        .font(AppFont.small)
                         .foregroundColor(theme.textMuted)
                     Spacer()
                     Button {
@@ -851,7 +851,7 @@ struct TrafficStatsView: View {
                         processDaily = []
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 12))
+                            .font(AppFont.body)
                             .foregroundColor(theme.textMuted.opacity(0.5))
                     }
                     .buttonStyle(.plain)
@@ -861,21 +861,21 @@ struct TrafficStatsView: View {
                         ForEach(processDaily, id: \.day) { row in
                             HStack {
                                 Text(row.day)
-                                    .font(.system(size: 10, design: .monospaced))
+                                    .font(AppFont.smallMono)
                                     .foregroundColor(theme.textSecondary)
                                     .frame(width: 90, alignment: .leading)
                                 Text("↓ \(formatBytes(row.down, dataUnit: settings.dataUnit))")
-                                    .font(.system(size: 10, design: .monospaced))
+                                    .font(AppFont.smallMono)
                                     .foregroundColor(.downloadColor)
                                 Spacer()
                                 Text("↑ \(formatBytes(row.up, dataUnit: settings.dataUnit))")
-                                    .font(.system(size: 10, design: .monospaced))
+                                    .font(AppFont.smallMono)
                                     .foregroundColor(.uploadColor)
                             }
                         }
                         if processDaily.isEmpty {
                             Text(L10n.tr("No Data"))
-                                .font(.system(size: 11))
+                                .font(AppFont.caption)
                                 .foregroundColor(theme.textMuted)
                                 .padding(.vertical, 6)
                         }
@@ -893,15 +893,15 @@ struct TrafficStatsView: View {
                         } label: {
                             HStack(spacing: 8) {
                                 Text(row.name)
-                                    .font(.system(size: 11))
+                                    .font(AppFont.caption)
                                     .foregroundColor(theme.textSecondary)
                                     .lineLimit(1)
                                 Spacer()
                                 Text("↓ \(formatBytes(row.down, dataUnit: settings.dataUnit))")
-                                    .font(.system(size: 10, design: .monospaced))
+                                    .font(AppFont.smallMono)
                                     .foregroundColor(.downloadColor)
                                 Text("↑ \(formatBytes(row.up, dataUnit: settings.dataUnit))")
-                                    .font(.system(size: 10, design: .monospaced))
+                                    .font(AppFont.smallMono)
                                     .foregroundColor(.uploadColor)
                             }
                             .padding(.vertical, 3)
@@ -911,7 +911,7 @@ struct TrafficStatsView: View {
                     }
                     if processHistory.isEmpty {
                         Text(L10n.tr("No Data"))
-                            .font(.system(size: 11))
+                            .font(AppFont.caption)
                             .foregroundColor(theme.textMuted)
                             .padding(.vertical, 8)
                     }

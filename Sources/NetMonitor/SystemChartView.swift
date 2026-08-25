@@ -62,11 +62,11 @@ struct DualSeriesChart: View {
                     let val = series1.data[idx]
                     VStack(alignment: .leading, spacing: 2) {
                         Text(series1.formatValue(val))
-                            .font(.system(size: 10, weight: .medium, design: .monospaced))
+                            .font(AppFont.smallMonoMedium)
                             .foregroundColor(series1.color)
                         if idx < series1.times.count {
                             Text(Self.timeFormatter.string(from: series1.times[idx]))
-                                .font(.system(size: 9, design: .monospaced))
+                                .font(AppFont.tinyMono)
                                 .foregroundColor(series1.color.opacity(0.7))
                         }
                     }

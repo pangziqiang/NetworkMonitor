@@ -77,7 +77,7 @@ struct SettingsView: View {
     private var versionText: some View {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0"
         return Text("NetMonitor v\(version)")
-            .font(.system(size: 10))
+            .font(AppFont.small)
             .foregroundColor(theme.textMuted.opacity(0.4))
             .frame(maxWidth: .infinity, alignment: .center)
             .padding(.top, Spacing.sm)
@@ -116,10 +116,10 @@ struct SettingsView: View {
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: cat.icon)
-                            .font(.system(size: 12))
+                            .font(AppFont.rowIcon)
                             .frame(width: 18)
                         Text(cat.displayName)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(AppFont.sectionTitle)
                         Spacer()
                     }
                     .padding(.horizontal, 10)
@@ -175,7 +175,7 @@ struct SettingsView: View {
         HStack(spacing: 4) {
             Button { settings.moveMenuItemUp(idx) } label: {
                 Image(systemName: "chevron.up")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(AppFont.smallBold)
                     .frame(width: 26, height: 22)
                     .contentShape(Rectangle())
             }
@@ -189,7 +189,7 @@ struct SettingsView: View {
 
             Button { settings.moveMenuItemDown(idx) } label: {
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(AppFont.smallBold)
                     .frame(width: 26, height: 22)
                     .contentShape(Rectangle())
             }

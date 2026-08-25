@@ -82,17 +82,17 @@ struct MenuBarPopover: View {
                 RoundedRectangle(cornerRadius: 8)
                     .fill(Color.downloadColor.opacity(0.15))
                     .frame(width: 36, height: 36)
-                Image(systemName: "network").foregroundColor(.downloadColor).font(.system(size: 16))
+                Image(systemName: "network").foregroundColor(.downloadColor).font(AppFont.titleIcon)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text("NetMonitor").font(.system(size: 14, weight: .semibold)).foregroundColor(theme.textPrimary)
+                Text("NetMonitor").font(AppFont.appTitle).foregroundColor(theme.textPrimary)
                 HStack(spacing: 6) {
                     Circle()
                         .fill(Color.statusActive)
                         .frame(width: 8, height: 8)
                         .shadow(color: .statusActive.opacity(0.6), radius: 4)
                     Text(L10n.tr("Monitoring"))
-                        .font(.system(size: 11)).foregroundColor(theme.textSecondary)
+                        .font(AppFont.caption).foregroundColor(theme.textSecondary)
                 }
             }
             Spacer()
@@ -107,7 +107,7 @@ struct MenuBarPopover: View {
             system.processMonitor.isActive = false
         } label: {
             Image(systemName: "xmark.circle.fill")
-                .font(.system(size: 16))
+                .font(AppFont.titleIcon)
                 .foregroundColor(theme.textMuted.opacity(0.6))
         }
         .buttonStyle(.plain)
@@ -120,7 +120,7 @@ struct MenuBarPopover: View {
             popoverManager.togglePin()
         } label: {
             Image(systemName: popoverManager.isPinned ? "pin.fill" : "pin")
-                .font(.system(size: 14))
+                .font(AppFont.titleIcon)
                 .foregroundColor(popoverManager.isPinned ? .downloadColor : theme.textMuted.opacity(0.6))
                 .frame(width: 28, height: 28)
                 .contentShape(Rectangle())
@@ -246,12 +246,12 @@ struct MenuBarPopover: View {
 
     private func trafficStripGroup(label: String, down: UInt64, up: UInt64) -> some View {
         HStack(spacing: 8) {
-            Text(label).font(.system(size: 10)).foregroundColor(theme.textMuted)
+            Text(label).font(AppFont.small).foregroundColor(theme.textMuted)
             Text("↓ \(formatBytes(down, dataUnit: settings.dataUnit))")
-                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                .font(AppFont.smallMonoSemibold)
                 .foregroundColor(.downloadColor)
             Text("↑ \(formatBytes(up, dataUnit: settings.dataUnit))")
-                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                .font(AppFont.smallMonoSemibold)
                 .foregroundColor(.uploadColor)
         }
     }
@@ -355,8 +355,8 @@ struct MenuBarPopover: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     HStack(spacing: 5) {
-                        Image(systemName: "app.badge").font(.system(size: 11))
-                        Text(L10n.tr("Top Processes")).font(.system(size: 11))
+                        Image(systemName: "app.badge").font(AppFont.caption)
+                        Text(L10n.tr("Top Processes")).font(AppFont.caption)
                     }
                     .foregroundColor(theme.textMuted)
 
@@ -378,7 +378,7 @@ struct MenuBarPopover: View {
                             Image(systemName: "tray")
                             Text(L10n.tr("No Process Data Yet"))
                         }
-                        .font(.system(size: 11))
+                        .font(AppFont.caption)
                         .foregroundColor(theme.textMuted)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
@@ -404,9 +404,9 @@ struct MenuBarPopover: View {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: "waveform.path.ecg")
-                    .font(.system(size: 11))
+                        .font(AppFont.caption)
                 Text(L10n.tr("Activity Monitor"))
-                    .font(.system(size: 11, weight: .medium))
+                        .font(AppFont.captionMedium)
             }
             .foregroundColor(.downloadColor)
             .padding(.horizontal, 6).padding(.vertical, 2)
@@ -422,7 +422,7 @@ struct MenuBarPopover: View {
                 Button(L10n.tr(mode.label)) {
                     withAnimation(.easeInOut(duration: 0.15)) { processSortMode = mode }
                 }
-                .font(.system(size: 9, weight: .medium))
+                .font(AppFont.tinyMedium)
                 .padding(.horizontal, 5).padding(.vertical, 2)
                 .background(processSortMode == mode ? Color.downloadColor.opacity(0.15) : Color.clear)
                 .foregroundColor(processSortMode == mode ? .downloadColor : theme.textMuted.opacity(0.6))
@@ -446,7 +446,7 @@ struct MenuBarPopover: View {
             }
 
             Text(processDisplayName(for: snap))
-                .font(.system(size: 12))
+                .font(AppFont.body)
                 .foregroundColor(theme.textPrimary)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -455,11 +455,11 @@ struct MenuBarPopover: View {
 
             if processSortMode == .network {
                 Text(formatNetworkSpeed(snap.downloadBytes, isDownload: true))
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(AppFont.captionMono)
                     .foregroundColor(.downloadColor)
                     .frame(width: 72, alignment: .trailing)
                 Text(formatNetworkSpeed(snap.uploadBytes, isDownload: false))
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(AppFont.captionMono)
                     .foregroundColor(.uploadColor)
                     .frame(width: 72, alignment: .trailing)
             } else {
@@ -467,11 +467,11 @@ struct MenuBarPopover: View {
                     ? snap.cpuPercent / Double(system.processMonitor.processorCount)
                     : snap.cpuPercent
                 Text(String(format: "%.1f%%", cpuValue))
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(AppFont.bodyMono)
                     .foregroundColor(cpuPercentColor(cpuValue))
 
                 Text(formatBytes(snap.rssBytes, dataUnit: settings.dataUnit))
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(AppFont.bodyMono)
                     .foregroundColor(.memoryColor)
                     .frame(width: 64, alignment: .trailing)
             }
@@ -500,18 +500,18 @@ struct MenuBarPopover: View {
             }
 
             Text("NetMonitor")
-                .font(.system(size: 12))
+                .font(AppFont.body)
                 .foregroundColor(theme.textSecondary)
 
             Spacer()
 
             if processSortMode == .network {
                 Text(formatNetworkSpeed(snap.downloadBytes, isDownload: true))
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(AppFont.captionMono)
                     .foregroundColor(.downloadColor)
                     .frame(width: 72, alignment: .trailing)
                 Text(formatNetworkSpeed(snap.uploadBytes, isDownload: false))
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(AppFont.captionMono)
                     .foregroundColor(.uploadColor)
                     .frame(width: 72, alignment: .trailing)
             } else {
@@ -519,11 +519,11 @@ struct MenuBarPopover: View {
                     ? snap.cpuPercent / Double(system.processMonitor.processorCount)
                     : snap.cpuPercent
                 Text(String(format: "%.1f%%", cpuValue))
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(AppFont.bodyMono)
                     .foregroundColor(cpuPercentColor(cpuValue))
 
                 Text(formatBytes(snap.rssBytes, dataUnit: settings.dataUnit))
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(AppFont.bodyMono)
                     .foregroundColor(.memoryColor)
                     .frame(width: 64, alignment: .trailing)
             }
@@ -598,10 +598,10 @@ struct MenuBarPopover: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 Image(systemName: icon)
-                    .font(.system(size: 12))
+                    .font(AppFont.rowIcon)
                     .foregroundColor(destructive ? .errorColor : theme.textMuted)
                 Text(text)
-                    .font(.system(size: 12))
+                    .font(AppFont.body)
                     .foregroundColor(destructive ? .errorColor : theme.textSecondary)
             }
             .frame(width: 72)

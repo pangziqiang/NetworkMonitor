@@ -41,11 +41,11 @@ struct MiniSparkLine: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(formatValue?(val) ?? String(format: "%.1f%%", val))
-                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .font(AppFont.captionMonoMedium)
                         .foregroundColor(color)
                     if !timeStr.isEmpty {
                         Text(timeStr)
-                            .font(.system(size: 9, design: .monospaced))
+                            .font(AppFont.tinyMono)
                             .foregroundColor(color.opacity(0.7))
                     }
                 }

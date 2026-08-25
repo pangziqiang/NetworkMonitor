@@ -71,7 +71,7 @@ struct SystemGraphDetailView: View {
 
                 if chartData.isEmpty {
                     Spacer()
-                    Text(L10n.tr("No Data Available")).font(.system(size: 14)).foregroundColor(theme.textMuted)
+                    Text(L10n.tr("No Data Available")).font(AppFont.appTitle).foregroundColor(theme.textMuted)
                     Spacer()
                 } else {
                     DualSeriesChart(
