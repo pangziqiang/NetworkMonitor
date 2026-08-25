@@ -16,9 +16,23 @@ final class ChartHostView: NSView {
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         if let ta = trackingArea { removeTrackingArea(ta) }
-        let newArea = NSTrackingArea(rect: bounds, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways], owner: self, userInfo: nil)
+        let newArea = NSTrackingArea(rect: .zero,
+                                     options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+                                     owner: self,
+                                     userInfo: nil)
         trackingArea = newArea
         addTrackingArea(newArea)
+        // If the cursor is no longer inside the chart (e.g. the view resized or was
+        // recreated), clear any lingering hover label so it doesn't get stuck.
+        if !isMouseInside() {
+            onHover?(nil, nil)
+        }
+    }
+
+    private func isMouseInside() -> Bool {
+        guard let window else { return false }
+        let loc = convert(window.mouseLocationOutsideOfEventStream, from: nil)
+        return bounds.contains(loc)
     }
 
     override func mouseMoved(with event: NSEvent) {
