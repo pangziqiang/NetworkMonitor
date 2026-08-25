@@ -392,6 +392,14 @@ struct SettingsView: View {
                 Slider(value: $settings.floatOpacity, in: 0.3...1.0)
                     .frame(width: 140)
             }
+            SettingRow(icon: "app.rounded", label: L10n.tr("Corner Radius"), enabled: settings.showFloatingWindow) {
+                Slider(value: $settings.floatCornerRadius, in: 6...20, step: 1)
+                    .frame(width: 140)
+            }
+            SettingRow(icon: "textformat", label: L10n.tr("Font Size"), enabled: settings.showFloatingWindow) {
+                Slider(value: $settings.floatFontSize, in: 10...16, step: 1)
+                    .frame(width: 140)
+            }
         }
     }
 

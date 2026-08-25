@@ -160,6 +160,12 @@ public class AppSettings: ObservableObject {
     @Published public var floatOpacity: Double = 0.85 {
         didSet { if !isLoadingDefaults { userDefaults.set(floatOpacity, forKey: "floatOpacity") } }
     }
+    @Published public var floatCornerRadius: Double = 10 {
+        didSet { if !isLoadingDefaults { userDefaults.set(floatCornerRadius, forKey: "floatCornerRadius") } }
+    }
+    @Published public var floatFontSize: Double = 13 {
+        didSet { if !isLoadingDefaults { userDefaults.set(floatFontSize, forKey: "floatFontSize") } }
+    }
     @Published public var floatDoubleClickActionRaw: String = FloatDoubleClickAction.settings.rawValue {
         didSet { if !isLoadingDefaults { userDefaults.set(floatDoubleClickActionRaw, forKey: "floatDoubleClickAction") } }
     }
@@ -199,6 +205,8 @@ public class AppSettings: ObservableObject {
             "floatShowTemp": true,
             "floatShowBorder": false,
             "floatOpacity": 0.85,
+            "floatCornerRadius": 10,
+            "floatFontSize": 13,
             "menuShowSpeed": true,
             "menuShowDailyTraffic": false,
             "menuShowCPU": false,
@@ -255,6 +263,10 @@ public class AppSettings: ObservableObject {
         floatShowBorder = userDefaults.bool(forKey: "floatShowBorder")
         let opacity = userDefaults.double(forKey: "floatOpacity")
         floatOpacity = opacity > 0 ? min(max(opacity, 0.3), 1.0) : 0.85
+        let corner = userDefaults.double(forKey: "floatCornerRadius")
+        floatCornerRadius = corner > 0 ? min(max(corner, 6), 20) : 10
+        let fontSize = userDefaults.double(forKey: "floatFontSize")
+        floatFontSize = fontSize > 0 ? min(max(fontSize, 10), 16) : 13
         if let stored = userDefaults.string(forKey: "floatDoubleClickAction"),
            FloatDoubleClickAction(rawValue: stored) != nil {
             floatDoubleClickActionRaw = stored

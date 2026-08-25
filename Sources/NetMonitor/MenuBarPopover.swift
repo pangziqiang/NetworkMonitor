@@ -469,6 +469,7 @@ struct MenuBarPopover: View {
                 Text(String(format: "%.1f%%", cpuValue))
                     .font(AppFont.bodyMono)
                     .foregroundColor(cpuPercentColor(cpuValue))
+                    .frame(width: 64, alignment: .trailing)
 
                 Text(formatBytes(snap.rssBytes, dataUnit: settings.dataUnit))
                     .font(AppFont.bodyMono)
@@ -521,6 +522,7 @@ struct MenuBarPopover: View {
                 Text(String(format: "%.1f%%", cpuValue))
                     .font(AppFont.bodyMono)
                     .foregroundColor(cpuPercentColor(cpuValue))
+                    .frame(width: 64, alignment: .trailing)
 
                 Text(formatBytes(snap.rssBytes, dataUnit: settings.dataUnit))
                     .font(AppFont.bodyMono)

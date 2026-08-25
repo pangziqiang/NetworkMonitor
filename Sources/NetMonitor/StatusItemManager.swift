@@ -196,18 +196,18 @@ struct StatusBarView: View {
                         HStack(spacing: 5) {
                             HStack(spacing: 4) {
                                 Image(systemName: "arrow.down")
-                                    .font(.system(size: 11, weight: .bold))
+                                    .font(AppFont.caption)
                                     .foregroundColor(.downloadColor)
                                 Text(shortSpeed(engine.currentDownSpeed))
-                                    .font(.system(size: 13, weight: .medium, design: .monospaced))
+                                    .font(AppFont.bodyMonoMedium)
                                     .foregroundColor(.downloadColor)
                             }
                             HStack(spacing: 4) {
                                 Image(systemName: "arrow.up")
-                                    .font(.system(size: 11, weight: .bold))
+                                    .font(AppFont.caption)
                                     .foregroundColor(.uploadColor)
                                 Text(shortSpeed(engine.currentUpSpeed))
-                                    .font(.system(size: 13, weight: .medium, design: .monospaced))
+                                    .font(AppFont.bodyMonoMedium)
                                     .foregroundColor(.uploadColor)
                             }
                         }
@@ -217,10 +217,10 @@ struct StatusBarView: View {
                     if settings.menuShowDailyTraffic {
                         HStack(spacing: 4) {
                             Image(systemName: "arrow.up.arrow.down")
-                                .font(.system(size: 11))
+                                .font(AppFont.caption)
                                 .foregroundColor(theme.textSecondary)
                             Text(formatBytes(engine.todayDown + engine.todayUp, dataUnit: settings.dataUnit))
-                                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                                .font(AppFont.bodyMonoMedium)
                                 .foregroundColor(theme.textSecondary)
                         }
                         .accessibilityLabel("\(L10n.tr("Today Traffic Short")) \(formatBytes(engine.todayDown + engine.todayUp, dataUnit: settings.dataUnit))")
@@ -229,10 +229,10 @@ struct StatusBarView: View {
                     if settings.menuShowCPU {
                         HStack(spacing: 4) {
                             Image(systemName: "cpu")
-                                .font(.system(size: 11))
+                                .font(AppFont.caption)
                                 .foregroundColor(loadColor(system.cpuUsage))
                             Text("\(String(format: "%.0f", system.cpuUsage))%")
-                                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                                .font(AppFont.bodyMonoMedium)
                                 .foregroundColor(loadColor(system.cpuUsage))
                         }
                         .accessibilityLabel("\(L10n.tr("CPU Usage")) \(String(format: "%.0f", system.cpuUsage))%")
@@ -241,10 +241,10 @@ struct StatusBarView: View {
                     if settings.menuShowGPU {
                         HStack(spacing: 4) {
                             Image(systemName: "display")
-                                .font(.system(size: 11))
+                                .font(AppFont.caption)
                                 .foregroundColor(.gpuColor)
                             Text("\(String(format: "%.0f", system.gpuUsage))%")
-                                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                                .font(AppFont.bodyMonoMedium)
                                 .foregroundColor(.gpuColor)
                         }
                         .accessibilityLabel("\(L10n.tr("GPU Usage")) \(String(format: "%.0f", system.gpuUsage))%")
@@ -253,10 +253,10 @@ struct StatusBarView: View {
                     if settings.menuShowMemory {
                         HStack(spacing: 4) {
                             Image(systemName: "memorychip")
-                                .font(.system(size: 11))
+                                .font(AppFont.caption)
                                 .foregroundColor(.memoryColor)
                             Text("\(String(format: "%.0f", system.memoryUsage))%")
-                                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                                .font(AppFont.bodyMonoMedium)
                                 .foregroundColor(.memoryColor)
                         }
                         .accessibilityLabel("\(L10n.tr("Memory Usage")) \(String(format: "%.0f", system.memoryUsage))%")

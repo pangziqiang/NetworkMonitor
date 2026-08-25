@@ -290,6 +290,7 @@ enum AppFont {
     static let body = Font.system(size: 12)
     static let bodyMedium = Font.system(size: 12, weight: .medium)
     static let bodyMono = Font.system(size: 12, design: .monospaced)
+    static let bodyMonoMedium = Font.system(size: 12, weight: .medium, design: .monospaced)
     static let caption = Font.system(size: 11)
     static let captionMedium = Font.system(size: 11, weight: .medium)
     static let captionSemibold = Font.system(size: 11, weight: .semibold)

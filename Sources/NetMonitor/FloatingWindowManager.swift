@@ -10,6 +10,7 @@ class FloatingWindowManager {
     private let settings: AppSettings
     private var cancellables = Set<AnyCancellable>()
     private var panel: NSPanel?
+    private var effectView: NSVisualEffectView?
     private var hostingView: FloatingWindowView?
     private let onOpenSettings: (() -> Void)?
     private let onDoubleClick: (() -> Void)?
@@ -90,8 +91,14 @@ class FloatingWindowManager {
         view.showTemp = settings.floatShowTemp
         view.showBorder = settings.floatShowBorder
         view.bgAlpha = CGFloat(settings.floatOpacity)
+        view.fontSize = CGFloat(settings.floatFontSize)
+        view.cornerRadius = CGFloat(settings.floatCornerRadius)
         view.displayUnit = settings.displayUnit
         view.dataUnit = settings.dataUnit
+
+        if let effectView {
+            effectView.layer?.cornerRadius = CGFloat(settings.floatCornerRadius)
+        }
 
         // Calculate and resize BEFORE drawing
         let requiredSize = view.calculateRequiredSize()
@@ -140,7 +147,7 @@ class FloatingWindowManager {
         effectView.blendingMode = .behindWindow
         effectView.state = .active
         effectView.wantsLayer = true
-        effectView.layer?.cornerRadius = 10
+        effectView.layer?.cornerRadius = CGFloat(settings.floatCornerRadius)
         effectView.layer?.cornerCurve = .continuous
         effectView.layer?.masksToBounds = true
 
@@ -149,7 +156,14 @@ class FloatingWindowManager {
         effectView.addSubview(view)
         panel.contentView = effectView
 
+        self.effectView = effectView
         self.panel = panel
+
+        restorePanelPosition(panel)
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(savePanelPosition(_:)),
+                                               name: NSWindow.didMoveNotification,
+                                               object: panel)
     }
 
     @objc func closePanel() {
@@ -184,6 +198,34 @@ class FloatingWindowManager {
     @objc private func closeFloatingWindow(_ sender: Any?) {
         closePanel()
     }
+
+    // MARK: - Position Persistence
+
+    private static let positionKey = "floatingWindowOrigin"
+
+    private func restorePanelPosition(_ panel: NSPanel) {
+        let size = panel.frame.size
+        guard let saved = savedPanelOrigin(), isOnScreen(origin: saved, size: size) else { return }
+        panel.setFrameOrigin(saved)
+    }
+
+    @objc private func savePanelPosition(_ note: Notification) {
+        guard let win = note.object as? NSWindow else { return }
+        let origin = win.frame.origin
+        UserDefaults.standard.set("\(Int(origin.x)),\(Int(origin.y))", forKey: Self.positionKey)
+    }
+
+    private func savedPanelOrigin() -> NSPoint? {
+        let raw = UserDefaults.standard.string(forKey: Self.positionKey) ?? ""
+        let parts = raw.split(separator: ",")
+        guard parts.count == 2, let x = Double(parts[0]), let y = Double(parts[1]) else { return nil }
+        return NSPoint(x: x, y: y)
+    }
+
+    private func isOnScreen(origin: NSPoint, size: NSSize) -> Bool {
+        let frame = CGRect(origin: origin, size: size)
+        return NSScreen.screens.contains { $0.visibleFrame.insetBy(dx: -20, dy: -20).intersects(frame) }
+    }
 }
 
 // MARK: - Floating Panel
@@ -215,6 +257,8 @@ private class FloatingWindowView: NSView {
     var showTemp = true
     var showBorder = false
     var bgAlpha: CGFloat = 0.85
+    var fontSize: CGFloat = 13
+    var cornerRadius: CGFloat = 10
     var displayUnit: DisplayUnit = .auto
     var dataUnit: DataUnit = .auto
 
@@ -272,7 +316,7 @@ private class FloatingWindowView: NSView {
     override func accessibilityChildren() -> [Any]? {
         var children: [Any] = []
         let rows = buildRows()
-        let rowHeight: CGFloat = 24
+        let rowHeight = self.rowHeight
         let padding: CGFloat = 10
         let totalContentHeight = CGFloat(rows.count) * rowHeight
         let startY = max(padding, (bounds.height - totalContentHeight) / 2)
@@ -287,8 +331,10 @@ private class FloatingWindowView: NSView {
         return children
     }
 
-    private static let textFont = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .semibold)
-    private static let rowHeight: CGFloat = 24
+    private var textFont: NSFont {
+        NSFont.monospacedDigitSystemFont(ofSize: fontSize, weight: .semibold)
+    }
+    private var rowHeight: CGFloat { max(22, fontSize * 1.8) }
     private static let padding: CGFloat = 10
     private static let iconWidth: CGFloat = 36
 
@@ -299,12 +345,12 @@ private class FloatingWindowView: NSView {
 
         var maxTextWidth: CGFloat = 0
         for row in rows {
-            let textStr = NSAttributedString(string: row.text, attributes: [.font: Self.textFont])
+            let textStr = NSAttributedString(string: row.text, attributes: [.font: textFont])
             maxTextWidth = max(maxTextWidth, textStr.size().width)
         }
 
         let width = max(Self.padding + Self.iconWidth + maxTextWidth + Self.padding, 160)
-        let height = max(Self.padding + CGFloat(rows.count) * Self.rowHeight + Self.padding, 50)
+        let height = max(Self.padding + CGFloat(rows.count) * rowHeight + Self.padding, 50)
         return CGSize(width: width, height: height)
     }
 
@@ -314,11 +360,11 @@ private class FloatingWindowView: NSView {
         let rows = buildRows()
         guard !rows.isEmpty else { return }
 
-        let iconFont = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .semibold)
+        let iconFont = NSFont.monospacedDigitSystemFont(ofSize: fontSize, weight: .semibold)
 
         // Draw dark background
         let bgRect = bounds.insetBy(dx: 2, dy: 2)
-        let bgPath = CGPath(roundedRect: bgRect, cornerWidth: 10, cornerHeight: 10, transform: nil)
+        let bgPath = CGPath(roundedRect: bgRect, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil)
         ctx.addPath(bgPath)
         ctx.setFillColor(bgColor.cgColor)
         ctx.fillPath()
@@ -330,7 +376,7 @@ private class FloatingWindowView: NSView {
         }
 
         // Draw rows - centered vertically
-        let totalContentHeight = CGFloat(rows.count) * Self.rowHeight
+        let totalContentHeight = CGFloat(rows.count) * rowHeight
         var y = max(Self.padding, (bounds.height - totalContentHeight) / 2)
 
         for row in rows {
@@ -338,16 +384,16 @@ private class FloatingWindowView: NSView {
                 .font: iconFont, .foregroundColor: row.iconColor
             ])
             let textStr = NSAttributedString(string: row.text, attributes: [
-                .font: Self.textFont, .foregroundColor: Self.textWhite
+                .font: textFont, .foregroundColor: Self.textWhite
             ])
 
             let iconSize = iconStr.size()
-            let textY = y + (Self.rowHeight - iconSize.height) / 2
+            let textY = y + (rowHeight - iconSize.height) / 2
 
             iconStr.draw(at: NSPoint(x: Self.padding, y: textY))
             textStr.draw(at: NSPoint(x: Self.padding + Self.iconWidth, y: textY))
 
-            y += Self.rowHeight
+            y += rowHeight
         }
     }
 

@@ -115,6 +115,8 @@ public enum L10n {
         "Show Memory": "内存使用",
         "Show Temperature": "显示温度",
         "Show Border": "显示边框",
+        "Corner Radius": "圆角",
+        "Font Size": "字体大小",
         "Opacity": "不透明度",
         "Close Floating Window": "关闭浮窗",
         "Floating Window Settings": "浮窗设置",
