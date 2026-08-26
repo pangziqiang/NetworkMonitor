@@ -60,12 +60,6 @@ struct TrafficStatsView: View {
     @State private var dayArrowStep = 24
     /// 月视图窗口起点（YYYY-MM）；空 = 当年 1 月
     @State private var monthWindowStartStr = ""
-    /// 进程流量历史 sheet
-    @State private var showProcessHistory = false
-    @State private var processHistory: [(pid: Int32, name: String, down: UInt64, up: UInt64)] = []
-    @State private var historyRangeLabel = ""
-    @State private var selectedProcess: (pid: Int32, name: String)?
-    @State private var processDaily: [(day: String, down: UInt64, up: UInt64)] = []
     /// 页面数据指纹：数据未变化时跳过整页重建/重绘（避免 3 秒定时器空转）
     @State private var lastPageFingerprint = -1
     /// 自定义日期下拉面板（替代系统 Picker 菜单，避免选中早期日期时菜单向上弹出被遮挡）
@@ -74,7 +68,6 @@ struct TrafficStatsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             titleBar
-            controlBar
             scrollContent
         }
         // 固定高度：完整显示统计栏 + 下载/上传两个图表，初始无需滚动
@@ -101,9 +94,6 @@ struct TrafficStatsView: View {
         .sheet(isPresented: $showDetailSheet) {
             processDetailSheet
         }
-        .sheet(isPresented: $showProcessHistory) {
-            processHistorySheet
-        }
     }
 
     // MARK: - Title Bar
@@ -121,16 +111,7 @@ struct TrafficStatsView: View {
             Text(L10n.tr("Traffic Statistics"))
                 .font(AppFont.appTitle)
                 .foregroundColor(theme.textPrimary)
-            Spacer()
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 14)
-    }
 
-    // MARK: - Control Bar
-
-    private var controlBar: some View {
-        HStack(spacing: 12) {
             ForEach(TrafficTimeRange.allCases, id: \.self) { range in
                 let isSelected = timeRange == range
                 Button {
@@ -138,8 +119,8 @@ struct TrafficStatsView: View {
                 } label: {
                     Text(range.displayName)
                         .font(AppFont.sectionTitle)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
                         .background(isSelected ? Color.downloadColor.opacity(0.15) : Color.clear)
                         .foregroundColor(isSelected ? .downloadColor : theme.textMuted)
                         .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -181,25 +162,9 @@ struct TrafficStatsView: View {
             }
 
             Spacer()
-
-            Button {
-                openProcessHistory()
-            } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: "app.badge").font(AppFont.caption)
-                    Text(L10n.tr("Process Traffic History")).font(AppFont.caption)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(theme.textMuted.opacity(0.06))
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-                .foregroundColor(theme.textSecondary)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
         }
         .padding(.horizontal, 20)
-        .padding(.bottom, 12)
+        .padding(.vertical, 12)
     }
 
     // MARK: - Date Dropdown
@@ -620,13 +585,9 @@ struct TrafficStatsView: View {
     // MARK: - Stats Bar
 
     private func statsBar(_ page: BarChartPage) -> some View {
-        let peakDown = page.dn.max() ?? 0
-        let peakUp = page.up.max() ?? 0
-        return HStack(spacing: 20) {
+        return HStack(spacing: 24) {
             statItem(label: L10n.tr("Download"), value: barFormatBytes(page.s1), color: .downloadColor)
             statItem(label: L10n.tr("Upload"), value: barFormatBytes(page.s2), color: .uploadColor)
-            statItem(label: L10n.tr("Peak ↓"), value: barFormatBytes(peakDown), color: .downloadColor, small: true)
-            statItem(label: L10n.tr("Peak ↑"), value: barFormatBytes(peakUp), color: .uploadColor, small: true)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -635,13 +596,13 @@ struct TrafficStatsView: View {
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
-    private func statItem(label: String, value: String, color: Color, small: Bool = false) -> some View {
+    private func statItem(label: String, value: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label)
                 .font(AppFont.small)
                 .foregroundColor(theme.textMuted.opacity(0.53))
             Text(value)
-                .font(small ? AppFont.statValueSmall : AppFont.statValue)
+                .font(AppFont.statValue)
                 .foregroundColor(color)
         }
     }
@@ -820,156 +781,6 @@ struct TrafficStatsView: View {
         }
     }
 
-    // MARK: - 进程流量历史（process_traffic 明细）
-
-    private var processHistorySheet: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(L10n.tr("Process Traffic History"))
-                    .font(AppFont.sheetSubtitle)
-                    .foregroundColor(theme.textPrimary)
-                Text(historyRangeLabel)
-                    .font(AppFont.smallMono)
-                    .foregroundColor(theme.textMuted)
-                Spacer()
-                Button(L10n.tr("Close")) { showProcessHistory = false }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-            }
-
-            if let sel = selectedProcess {
-                HStack(spacing: 8) {
-                    Text(sel.name)
-                        .font(AppFont.bodyMedium)
-                        .foregroundColor(.downloadColor)
-                    Text(L10n.tr("Daily Breakdown"))
-                        .font(AppFont.small)
-                        .foregroundColor(theme.textMuted)
-                    Spacer()
-                    Button {
-                        selectedProcess = nil
-                        processDaily = []
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(AppFont.body)
-                            .foregroundColor(theme.textMuted.opacity(0.5))
-                    }
-                    .buttonStyle(.plain)
-                }
-                ScrollView {
-                    VStack(spacing: 2) {
-                        ForEach(processDaily, id: \.day) { row in
-                            HStack {
-                                Text(row.day)
-                                    .font(AppFont.smallMono)
-                                    .foregroundColor(theme.textSecondary)
-                                    .frame(width: 90, alignment: .leading)
-                                Text("↓ \(formatBytes(row.down, dataUnit: settings.dataUnit))")
-                                    .font(AppFont.smallMono)
-                                    .foregroundColor(.downloadColor)
-                                Spacer()
-                                Text("↑ \(formatBytes(row.up, dataUnit: settings.dataUnit))")
-                                    .font(AppFont.smallMono)
-                                    .foregroundColor(.uploadColor)
-                            }
-                        }
-                        if processDaily.isEmpty {
-                            Text(L10n.tr("No Data"))
-                                .font(AppFont.caption)
-                                .foregroundColor(theme.textMuted)
-                                .padding(.vertical, 6)
-                        }
-                    }
-                }
-                .frame(maxHeight: 180)
-                Divider()
-            }
-
-            ScrollView {
-                VStack(spacing: 2) {
-                    ForEach(Array(processHistory.enumerated()), id: \.offset) { _, row in
-                        Button {
-                            selectProcess(row)
-                        } label: {
-                            HStack(spacing: 8) {
-                                Text(row.name)
-                                    .font(AppFont.caption)
-                                    .foregroundColor(theme.textSecondary)
-                                    .lineLimit(1)
-                                Spacer()
-                                Text("↓ \(formatBytes(row.down, dataUnit: settings.dataUnit))")
-                                    .font(AppFont.smallMono)
-                                    .foregroundColor(.downloadColor)
-                                Text("↑ \(formatBytes(row.up, dataUnit: settings.dataUnit))")
-                                    .font(AppFont.smallMono)
-                                    .foregroundColor(.uploadColor)
-                            }
-                            .padding(.vertical, 3)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    if processHistory.isEmpty {
-                        Text(L10n.tr("No Data"))
-                            .font(AppFont.caption)
-                            .foregroundColor(theme.textMuted)
-                            .padding(.vertical, 8)
-                    }
-                }
-            }
-        }
-        .padding(16)
-        .frame(width: 540, height: 480)
-        .background(theme.appBg)
-    }
-
-    private func openProcessHistory() {
-        guard let (from, to) = currentHistoryRange(),
-              let db = DatabaseManager.shared else { return }
-        processHistory = db.processTrafficSummary(from: from, to: to, limit: 30)
-        selectedProcess = nil
-        processDaily = []
-        let f = Self.cachedDateFormatter.string(from: from)
-        let t = Self.cachedDateFormatter.string(from: to)
-        historyRangeLabel = "\(f) ~ \(t)"
-        showProcessHistory = true
-    }
-
-    private func selectProcess(_ row: (pid: Int32, name: String, down: UInt64, up: UInt64)) {
-        guard let (from, to) = currentHistoryRange(),
-              let db = DatabaseManager.shared else { return }
-        selectedProcess = (row.pid, row.name)
-        processDaily = db.processTrafficDaily(pid: row.pid, name: row.name, from: from, to: to)
-    }
-
-    private func currentHistoryRange() -> (Date, Date)? {
-        let cal = Calendar.current
-        switch timeRange {
-        case .hour:
-            let parts = selectedDateStr.split(separator: "-")
-            guard parts.count == 3,
-                  let y = Int(parts[0]), let m = Int(parts[1]), let d = Int(parts[2]),
-                  let start = cal.date(from: DateComponents(year: y, month: m, day: d)),
-                  let end = cal.date(byAdding: .day, value: 1, to: start) else { return nil }
-            return (start, end)
-        case .day:
-            func localDate(_ s: String) -> Date? {
-                let p = s.split(separator: "-")
-                guard p.count == 3, let y = Int(p[0]), let m = Int(p[1]), let d = Int(p[2]) else { return nil }
-                return cal.date(from: DateComponents(year: y, month: m, day: d))
-            }
-            guard let first = dayDates.first, let last = dayDates.last,
-                  let f = localDate(first), let l = localDate(last),
-                  let end = cal.date(byAdding: .day, value: 1, to: l) else { return nil }
-            return (f, end)
-        case .month:
-            let p = monthStartKey.split(separator: "-")
-            guard p.count == 2, let y = Int(p[0]), let m = Int(p[1]),
-                  let s = cal.date(from: DateComponents(year: y, month: m, day: 1)),
-                  let e = cal.date(byAdding: .month, value: 24, to: s) else { return nil }
-            return (s, e)
-        }
-    }
 
     // MARK: - Data Loading
 
