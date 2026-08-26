@@ -62,8 +62,9 @@ public struct HardwareInfo {
         } catch {
             // 保持占位值
         }
-        gpuCache = (name, vram)
-        return gpuCache!
+        let result = (name, vram)
+        gpuCache = result
+        return result
     }
 }
 

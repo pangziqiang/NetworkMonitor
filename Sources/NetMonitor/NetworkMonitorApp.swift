@@ -47,7 +47,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     WindowRouter.shared.open(id: "settings")
                     NSApp.activate()
                 }
-            }, onOpenSettings: { [weak self] in
+            }, onOpenSettings: {
                 WindowRouter.shared.open(id: "settings")
                 NSApp.activate()
             })

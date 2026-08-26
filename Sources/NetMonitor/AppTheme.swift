@@ -277,18 +277,15 @@ enum AppFont {
     // Settings rows
     static let rowIcon = Font.system(size: 12)
     static let rowBody = Font.system(size: 12)
-    static let rowCaption = Font.system(size: 11)
     static let sectionTitle = Font.system(size: 12, weight: .medium)
 
     // Titles
     static let appTitle = Font.system(size: 14, weight: .semibold)
     static let titleIcon = Font.system(size: 14)
     static let sheetTitle = Font.system(size: 16, weight: .semibold)
-    static let sheetSubtitle = Font.system(size: 13, weight: .semibold)
 
     // Body / labels
     static let body = Font.system(size: 12)
-    static let bodyMedium = Font.system(size: 12, weight: .medium)
     static let bodyMono = Font.system(size: 12, design: .monospaced)
     static let bodyMonoMedium = Font.system(size: 12, weight: .medium, design: .monospaced)
     static let caption = Font.system(size: 11)
@@ -296,9 +293,7 @@ enum AppFont {
     static let captionSemibold = Font.system(size: 11, weight: .semibold)
     static let captionMono = Font.system(size: 11, design: .monospaced)
     static let small = Font.system(size: 10)
-    static let smallSemibold = Font.system(size: 10, weight: .semibold)
     static let smallBold = Font.system(size: 10, weight: .bold)
-    static let smallMono = Font.system(size: 10, design: .monospaced)
     static let smallMonoSemibold = Font.system(size: 10, weight: .semibold, design: .monospaced)
     static let smallMonoMedium = Font.system(size: 10, weight: .medium, design: .monospaced)
     static let tiny = Font.system(size: 9)
@@ -308,7 +303,6 @@ enum AppFont {
 
     // Numeric stat values
     static let statValue = Font.system(size: 16, weight: .bold, design: .monospaced)
-    static let statValueSmall = Font.system(size: 13, weight: .bold, design: .monospaced)
 
     // Bento cards
     static let cardHeader = Font.system(size: 10, weight: .semibold)
@@ -316,7 +310,6 @@ enum AppFont {
     static let cardTrailing = Font.system(size: 9.5, design: .monospaced)
     static let metricValue = Font.system(size: 20, weight: .bold, design: .monospaced)
     static let metricUnit = Font.system(size: 10, design: .monospaced)
-    static let miniCaption = Font.system(size: 10, design: .monospaced)
 }
 
 /// A standardized settings row: leading icon + label, trailing accessory.
