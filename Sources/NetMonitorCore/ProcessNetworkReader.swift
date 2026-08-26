@@ -36,6 +36,11 @@ final class ProcessNetworkReader {
         var flushedUp: UInt64 = 0
     }
     private var accumulators: [String: Accumulator] = [:]
+    /// pid → (process name, start time). A process's start time never changes while
+    /// it's alive, so we cache it and only re-query via sysctl when the pid is reused
+    /// by a different process (detected by a name change). This avoids a sysctl call
+    /// for every nettop sample. Read/written only on the nettop reader queue.
+    private var startTimeCache: [Int32: (name: String, startTime: time_t)] = [:]
     // For ProcessMonitor to consume instead of running its own nettop
     public func topProcesses() -> [ProcessSnapshot] {
         accumLock.lock()
@@ -80,6 +85,7 @@ final class ProcessNetworkReader {
         accumLock.lock()
         accumulators.removeAll()
         accumLock.unlock()
+        startTimeCache.removeAll()
         let task = Process()
         task.launchPath = "/usr/bin/nettop"
         // -P: per-process view; -L 0: logging mode, 0 = infinite samples (never exits);
@@ -183,7 +189,7 @@ final class ProcessNetworkReader {
         let downVal = UInt64(cols[4].trimmingCharacters(in: .whitespaces)) ?? 0
         let upVal = UInt64(cols[5].trimmingCharacters(in: .whitespaces)) ?? 0
 
-        let startTime = getProcessStartTime(pid: pid)
+        let startTime = getProcessStartTime(pid: pid, name: name)
         let key = "\(pid)|\(name)|\(startTime)"
 
         accumLock.lock()
@@ -207,7 +213,16 @@ final class ProcessNetworkReader {
         minuteFormatter.string(from: Date())
     }
 
-    private func getProcessStartTime(pid: Int32) -> time_t {
+    private func getProcessStartTime(pid: Int32, name: String) -> time_t {
+        if let cached = startTimeCache[pid], cached.name == name {
+            return cached.startTime
+        }
+        let start = queryProcessStartTime(pid)
+        startTimeCache[pid] = (name, start)
+        return start
+    }
+
+    private func queryProcessStartTime(_ pid: Int32) -> time_t {
         var info = kinfo_proc()
         var mib = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
         var size = MemoryLayout<kinfo_proc>.stride
