@@ -6,6 +6,14 @@
     <description>Most recent changes with links to updates.</description>
     <language>en</language>
     <item>
+      <title>NetMonitor 1.13.0</title>
+      <pubDate>Wed, 26 Aug 2026 09:06:47 +0800</pubDate>
+      <sparkle:version>13</sparkle:version>
+      <sparkle:shortVersionString>1.13.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/pangziqiang/NetMonitor/releases/download/v1.13.0/NetMonitor-1.13.0.dmg" sparkle:edSignature="zEuUc6XdJbwTZJF8jVbJw+kRRQFYTQV6R3x1iERrLy9Cr8cKpZqDMegatDz+pQiuY14ZTxISLxcFLe55FVbzDg==" length="3334167"/>
+    </item>
+    <item>
       <title>NetMonitor 1.11.1</title>
       <pubDate>Thu, 06 Aug 2026 01:20:11 +0800</pubDate>
       <sparkle:version>11</sparkle:version>
